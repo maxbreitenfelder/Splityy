@@ -65,7 +65,7 @@
 
   <!-- Header (ohne Add-Expense Button) -->
   <header class="relative z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-wrap">
         <div class="flex items-center gap-2">
           <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
@@ -103,8 +103,8 @@
     </div>
   </header>
 
-  <!-- Main -->
-  <main class="max-w-6xl mx-auto px-4 py-4 pb-12 space-y-4">
+  <!-- Main: Exakte Reihenfolge -->
+  <main class="max-w-4xl mx-auto px-4 py-4 pb-12 space-y-5">
     <div id="cloudAccessAlert" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/70 dark:border-amber-600 px-4 py-3 text-amber-950 dark:text-amber-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-amber-400/25 flex items-center justify-center shrink-0">
@@ -138,83 +138,81 @@
       </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <!-- Right (auf Mobilgeräten zuerst sichtbar): Salden + Wer schuldet wem? -->
-      <section class="lg:col-start-3 space-y-4">
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <h2 data-i18n="balances" class="text-sm font-semibold">Salden</h2>
-          <div id="balancesList" class="space-y-2 text-sm"></div>
-        </div>
+    <!-- 1. Members -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
+        <button id="btnAddMember" type="button" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          <span data-i18n="add">Hinzufügen</span>
+        </button>
+      </div>
+      <div id="membersList" class="flex flex-wrap gap-2"></div>
+    </section>
 
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 data-i18n="whoOwesWhom" class="text-sm font-semibold">Wer schuldet wem?</h2>
-            <button id="btnShareSettlement" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition">
-              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-              <span data-i18n="share">Teilen</span>
-            </button>
-          </div>
-          <div id="settlementsList" class="space-y-2 text-sm"></div>
-        </div>
+    <!-- 2. Expenses -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 data-i18n="expensesTitle" class="text-base font-semibold">Ausgaben</h2>
+        <button id="btnAddExpenseSecondary" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-sm font-semibold shadow-md shadow-brand-600/25 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span data-i18n="newExpense">Neue Ausgabe</span>
+        </button>
+      </div>
+      <div id="expensesList" class="space-y-2.5"></div>
+    </section>
 
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
-            <button id="btnAddMember" type="button" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
-              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-              <span data-i18n="add">Hinzufügen</span>
-            </button>
-          </div>
-          <div id="membersList" class="flex flex-wrap gap-2"></div>
-        </div>
+    <!-- 3. Balances -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <h2 data-i18n="balances" class="text-sm font-semibold">Salden</h2>
+      <div id="balancesList" class="space-y-2 text-sm"></div>
+    </section>
 
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2">
-          <h2 data-i18n="dataManagement" class="text-sm font-semibold">Datenverwaltung</h2>
-          <button id="btnShareSummarySecondary" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 transition inline-flex items-center gap-2">
-            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-            <span data-i18n="shareWhatsapp">Abrechnung für WhatsApp kopieren / teilen</span>
-          </button>
-          <button id="btnClearAll" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition inline-flex items-center gap-2">
-            <i data-lucide="trash" class="w-3.5 h-3.5"></i>
-            <span data-i18n="clearAll">Alle Daten leeren (neu starten)</span>
-          </button>
-        </div>
-      </section>
+    <!-- 4. Cost per person -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 data-i18n="memberChartTitle" class="text-sm font-semibold">Kosten pro Person (Anteil &amp; Offen)</h2>
+        <span data-i18n="memberChartLegend" class="text-[11px] text-slate-500 dark:text-slate-400">Eigener Anteil vs. bezahlt / offen</span>
+      </div>
+      <div class="relative h-64 flex items-center justify-center">
+        <canvas id="memberChart"></canvas>
+        <div id="memberChartEmpty" class="hidden text-xs text-slate-400"></div>
+      </div>
+    </section>
 
-      <!-- Left: Expenses + Charts -->
-      <section class="lg:col-span-2 lg:row-start-1 space-y-5">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 data-i18n="expensesTitle" class="text-base font-semibold">Ausgaben</h2>
-            <button id="btnAddExpenseSecondary" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-sm font-semibold shadow-md shadow-brand-600/25 transition">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span data-i18n="newExpense">Neue Ausgabe</span>
-            </button>
-          </div>
-          <div id="expensesList" class="space-y-2.5"></div>
-        </div>
+    <!-- 5. Spending by categories -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <h2 data-i18n="chartTitle" class="text-sm font-semibold">Ausgaben nach Kategorie</h2>
+      <div class="relative h-60 flex items-center justify-center">
+        <canvas id="categoryChart"></canvas>
+        <div id="chartEmpty" class="hidden text-xs text-slate-400"></div>
+      </div>
+    </section>
 
-        <!-- Kosten pro Person (Blockdiagramm + Überlagerung) -->
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h2 data-i18n="memberChartTitle" class="text-sm font-semibold">Kosten pro Person (Anteil &amp; Offen)</h2>
-            <span data-i18n="memberChartLegend" class="text-[11px] text-slate-500 dark:text-slate-400">Balken: eigener Anteil vs. gezahlt/offen</span>
-          </div>
-          <div class="relative h-64 flex items-center justify-center">
-            <canvas id="memberChart"></canvas>
-            <div id="memberChartEmpty" class="hidden text-xs text-slate-400"></div>
-          </div>
-        </div>
+    <!-- 6. Who owes whom -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 data-i18n="whoOwesWhom" class="text-sm font-semibold">Wer schuldet wem?</h2>
+        <button id="btnShareSettlement" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span data-i18n="share">Teilen</span>
+        </button>
+      </div>
+      <div id="settlementsList" class="space-y-2 text-sm"></div>
+    </section>
 
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <h2 data-i18n="chartTitle" class="text-sm font-semibold">Ausgaben nach Kategorie</h2>
-          <div class="relative h-60 flex items-center justify-center">
-            <canvas id="categoryChart"></canvas>
-            <div id="chartEmpty" class="hidden text-xs text-slate-400"></div>
-          </div>
-        </div>
-      </section>
-    </div>
+    <!-- 7. Data management -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2">
+      <h2 data-i18n="dataManagement" class="text-sm font-semibold">Datenverwaltung</h2>
+      <button id="btnShareSummarySecondary" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 transition inline-flex items-center gap-2">
+        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+        <span data-i18n="shareWhatsapp">Abrechnung für WhatsApp kopieren / teilen</span>
+      </button>
+      <button id="btnClearAll" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition inline-flex items-center gap-2">
+        <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+        <span data-i18n="clearAll">Alle Daten leeren (neu starten)</span>
+      </button>
+    </section>
   </main>
 
   <!-- Modal: Add/Edit Expense -->
