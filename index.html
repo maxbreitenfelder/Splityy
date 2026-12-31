@@ -44,7 +44,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
 
-  <!-- Deutlicher Start-Ladezustand -->
+  <!-- Start-Ladezustand -->
   <div id="cloudLoadingOverlay" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
     <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center shadow-2xl space-y-3 fade-in">
       <div class="mx-auto w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-950 flex items-center justify-center text-brand-600">
@@ -60,10 +60,10 @@
     </div>
   </div>
 
-  <!-- Toast für Teilen / Kopieren -->
+  <!-- Toast -->
   <div id="shareToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg fade-in"></div>
 
-  <!-- Header (ohne Add-Expense Button) -->
+  <!-- Header -->
   <header class="relative z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-wrap">
@@ -75,11 +75,14 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <select id="groupSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[180px] sm:max-w-[240px]"></select>
-          <button id="btnNewGroup" type="button" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <select id="groupSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[170px] sm:max-w-[230px]"></select>
+          <button id="btnShareGroupLink" type="button" title="Nur diese Reise teilen (Link & optionaler PIN)" class="p-2 rounded-lg border border-brand-300 dark:border-brand-700 bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition">
+            <i data-lucide="link-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btnNewGroup" type="button" title="Neue Gruppe" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </button>
-          <button id="btnDeleteGroup" type="button" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">
+          <button id="btnDeleteGroup" type="button" title="Gruppe löschen" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -103,8 +106,17 @@
     </div>
   </header>
 
-  <!-- Main: Exakte Reihenfolge -->
+  <!-- Main -->
   <main class="max-w-4xl mx-auto px-4 py-4 pb-12 space-y-5">
+    <!-- Hinweis im geteilten Modus -->
+    <div id="sharedModeBanner" class="hidden rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/90 dark:bg-indigo-950/50 px-4 py-2.5 text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400"></i>
+        <span id="sharedModeText">Geteilte Reise – du siehst ausschließlich diese Gruppe.</span>
+      </div>
+      <span id="sharedPinBadge" class="hidden px-2 py-0.5 rounded-full bg-indigo-200/80 dark:bg-indigo-900 text-[10px] font-semibold">PIN-geschützt</span>
+    </div>
+
     <div id="cloudAccessAlert" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/70 dark:border-amber-600 px-4 py-3 text-amber-950 dark:text-amber-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-amber-400/25 flex items-center justify-center shrink-0">
@@ -215,6 +227,62 @@
     </section>
   </main>
 
+  <!-- Modal: Share Group (with optional PIN) -->
+  <div id="shareGroupModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-start justify-center p-4 pt-8 sm:pt-14 overflow-y-auto">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4 text-brand-500"></i>
+          <h3 id="shareGroupModalTitle" class="font-semibold text-base">Reise teilen</h3>
+        </div>
+        <button data-close-modal="shareGroupModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 dark:text-slate-300">
+        Dieser Link gibt <strong>nur diese eine Reise</strong> frei. Andere Reisen bleiben unsichtbar.
+      </p>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-medium">Optionaler PIN / Codewort (Schutz bei Link-Weiterleitung)</label>
+        <div class="flex gap-2">
+          <input id="sharePinInput" type="text" placeholder="Leer lassen = ohne PIN" class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button id="btnSavePin" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white whitespace-nowrap">PIN speichern</button>
+        </div>
+        <div id="sharePinStatus" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-medium">Persönlicher Link für diese Reise</label>
+        <div class="flex gap-2">
+          <input id="shareLinkOutput" type="text" readonly class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-[11px] font-mono" />
+          <button id="btnCopyShareLink" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 whitespace-nowrap">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopieren
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: PIN prompt for guests -->
+  <div id="pinPromptModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4 fade-in">
+      <div class="flex items-center gap-2">
+        <i data-lucide="key-round" class="w-5 h-5 text-brand-500"></i>
+        <h3 id="pinPromptTitle" class="font-semibold text-base">PIN erforderlich</h3>
+      </div>
+      <p id="pinPromptDesc" class="text-xs text-slate-600 dark:text-slate-300">Diese Reise ist mit einem PIN/Codewort geschützt.</p>
+      <form id="pinPromptForm" class="space-y-3">
+        <input id="pinPromptInput" type="password" required placeholder="PIN / Codewort eingeben" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        <div id="pinPromptError" class="hidden text-xs font-medium text-rose-500">Falscher PIN. Bitte erneut versuchen.</div>
+        <div class="flex justify-end gap-2">
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white">Entsperren</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Add/Edit Expense -->
   <div id="expenseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-start justify-center p-4 pt-6 sm:pt-12 overflow-y-auto">
     <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4 fade-in">
@@ -265,7 +333,6 @@
           </div>
         </div>
 
-        <!-- Wechselkurs Box (nur bei Fremdwährung) -->
         <div id="fxBox" class="hidden rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2 text-xs">
             <label for="expenseFxRate" id="fxRateLabel" class="font-medium text-indigo-900 dark:text-indigo-200">Wechselkurs (1 USD = ? €)</label>
@@ -274,7 +341,6 @@
           <div id="fxPreview" class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 text-right">Umgerechnet: 0,00 €</div>
         </div>
 
-        <!-- Paid By (Single or Multiple) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <label data-i18n="paidBy" class="block text-xs font-medium">Bezahlt von</label>
@@ -294,7 +360,6 @@
           <div id="paidValidationMsg" class="text-xs font-medium"></div>
         </div>
 
-        <!-- Split Mode -->
         <div class="space-y-2">
           <label data-i18n="splitMode" class="block text-xs font-medium">Aufteilung</label>
           <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-xs font-medium">
@@ -353,6 +418,10 @@
         <div>
           <label data-i18n="addMembersHint" class="block text-xs font-medium mb-1">Namen (mit Komma trennen für mehrere Personen)</label>
           <input id="newGroupMembers" type="text" placeholder="Max, Anna, Lukas" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">Optionaler PIN / Codewort (zum Teilen)</label>
+          <input id="newGroupPin" type="text" placeholder="Leer lassen = ohne PIN" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
         <div class="flex justify-end gap-2">
           <button data-close-modal="groupModal" type="button" data-i18n="cancel" class="px-3.5 py-2 rounded-lg text-sm border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Abbrechen</button>
@@ -433,29 +502,19 @@
   </div>
 
   <script>
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbywAbTndGtrKUmXgl2I9BV5jYytqkiczbemc38UhCOFDvUUTZxholvilgQBXk91I10-/exec';
-    const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v3';
-    const THEME_KEY = 'splitly_theme_v3';
-    const LANG_KEY = 'splitly_lang_v3';
+    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzsGYyYUemw0jylrdhhTdKx8wicccM3c09KHLcxj7u9mPI4q9IDgtLlNp4XrucS-8g/exec';
+    const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v4';
+    const THEME_KEY = 'splitly_theme_v4';
+    const LANG_KEY = 'splitly_lang_v4';
 
     const CATEGORIES = ['accommodation', 'food', 'transport', 'activities', 'shopping', 'settlement', 'other'];
     const CAT_EMOJI = {
-      accommodation: '🏨',
-      food: '🍽️',
-      transport: '🚆',
-      activities: '🎟️',
-      shopping: '🛍️',
-      settlement: '💸',
-      other: '📦'
+      accommodation: '🏨', food: '🍽️', transport: '🚆', activities: '🎟️',
+      shopping: '🛍️', settlement: '💸', other: '📦'
     };
     const CAT_COLORS = {
-      accommodation: '#6366f1',
-      food: '#10b981',
-      transport: '#f59e0b',
-      activities: '#ec4899',
-      shopping: '#06b6d4',
-      settlement: '#94a3b8',
-      other: '#8b5cf6'
+      accommodation: '#6366f1', food: '#10b981', transport: '#f59e0b', activities: '#ec4899',
+      shopping: '#06b6d4', settlement: '#94a3b8', other: '#8b5cf6'
     };
 
     const SMART_ICON_RULES = [
@@ -489,181 +548,88 @@
     }
 
     const DEFAULT_FX_RATES = {
-      EUR: 1,
-      USD: 0.92,
-      CHF: 1.06,
-      GBP: 1.18,
-      MAD: 0.093,
-      TRY: 0.026,
-      NOK: 0.086,
-      SEK: 0.089,
-      DKK: 0.134,
-      PLN: 0.235,
-      CZK: 0.040,
-      JPY: 0.0060,
-      OTHER: 1
+      EUR: 1, USD: 0.92, CHF: 1.06, GBP: 1.18, MAD: 0.093, TRY: 0.026,
+      NOK: 0.086, SEK: 0.089, DKK: 0.134, PLN: 0.235, CZK: 0.040, JPY: 0.0060, OTHER: 1
     };
 
     const I18N = {
       de: {
-        addExpense: 'Ausgabe',
-        totalExpenses: 'Gesamt',
-        participants: 'Teilnehmer',
-        entries: 'Einträge',
-        expensesTitle: 'Ausgaben',
-        add: 'Hinzufügen',
-        chartTitle: 'Ausgaben nach Kategorie',
-        chartEmpty: 'Noch keine Ausgaben für das Diagramm.',
-        memberChartTitle: 'Kosten pro Person (Anteil & Offen)',
-        memberChartLegend: 'Eigener Anteil vs. bezahlt / offen',
-        memberChartEmpty: 'Noch keine Teilnehmer oder Ausgaben.',
-        shareLabel: 'Eigener Anteil (€)',
-        paidLabel: 'Ausgelegt / Bezahlt (€)',
-        openLabel: 'Noch offen (€)',
-        balances: 'Salden',
-        whoOwesWhom: 'Wer schuldet wem?',
-        share: 'Teilen',
-        shareWhatsapp: 'Abrechnung für WhatsApp kopieren / teilen',
-        copiedToast: 'Abrechnung kopiert – bereit zum Einfügen',
-        sharedToast: 'Abrechnung geteilt',
-        allSettled: 'Alles ausgeglichen!',
-        markPaid: 'Bezahlt',
-        settlementLabel: 'Ausgleich',
-        dataManagement: 'Datenverwaltung',
-        clearAll: 'Alle Daten leeren (neu starten)',
-        newExpense: 'Neue Ausgabe',
-        editExpense: 'Ausgabe bearbeiten',
-        description: 'Beschreibung',
-        amountRaw: 'Betrag',
-        currency: 'Währung',
-        date: 'Datum',
-        category: 'Kategorie',
-        paidBy: 'Bezahlt von',
-        paidSingle: '1 Person',
-        paidMulti: 'Mehrere',
-        paidSplitEqual: 'Gleichmäßig',
-        paidSplitExact: 'Absolut anteilig (€)',
-        splitMode: 'Aufteilung (Basis: €)',
-        splitEqual: 'Gleichmäßig',
-        splitPercent: 'Prozent (%)',
-        splitExact: 'Festwerte (€)',
-        cancel: 'Abbrechen',
-        save: 'Speichern',
-        create: 'Erstellen',
-        confirm: 'Bestätigen',
-        addMembersTitle: 'Teilnehmer hinzufügen',
-        addMembersHint: 'Namen (mit Komma trennen für mehrere Personen)',
-        newGroupTitle: 'Neue Gruppe erstellen',
+        addExpense: 'Ausgabe', totalExpenses: 'Gesamt', participants: 'Teilnehmer', entries: 'Einträge',
+        expensesTitle: 'Ausgaben', add: 'Hinzufügen', chartTitle: 'Ausgaben nach Kategorie',
+        chartEmpty: 'Noch keine Ausgaben für das Diagramm.', memberChartTitle: 'Kosten pro Person (Anteil & Offen)',
+        memberChartLegend: 'Eigener Anteil vs. bezahlt / offen', memberChartEmpty: 'Noch keine Teilnehmer oder Ausgaben.',
+        shareLabel: 'Eigener Anteil (€)', paidLabel: 'Ausgelegt / Bezahlt (€)', openLabel: 'Noch offen (€)',
+        balances: 'Salden', whoOwesWhom: 'Wer schuldet wem?', share: 'Teilen',
+        shareWhatsapp: 'Abrechnung für WhatsApp kopieren / teilen', copiedToast: 'Kopiert – bereit zum Einfügen',
+        sharedToast: 'Geteilt', allSettled: 'Alles ausgeglichen!', markPaid: 'Bezahlt',
+        settlementLabel: 'Ausgleich', dataManagement: 'Datenverwaltung', clearAll: 'Alle Daten leeren (neu starten)',
+        newExpense: 'Neue Ausgabe', editExpense: 'Ausgabe bearbeiten', description: 'Beschreibung',
+        amountRaw: 'Betrag', currency: 'Währung', date: 'Datum', category: 'Kategorie',
+        paidBy: 'Bezahlt von', paidSingle: '1 Person', paidMulti: 'Mehrere',
+        paidSplitEqual: 'Gleichmäßig', paidSplitExact: 'Absolut anteilig (€)',
+        splitMode: 'Aufteilung (Basis: €)', splitEqual: 'Gleichmäßig', splitPercent: 'Prozent (%)',
+        splitExact: 'Festwerte (€)', cancel: 'Abbrechen', save: 'Speichern', create: 'Erstellen',
+        confirm: 'Bestätigen', addMembersTitle: 'Teilnehmer hinzufügen',
+        addMembersHint: 'Namen (mit Komma trennen für mehrere Personen)', newGroupTitle: 'Neue Gruppe erstellen',
         groupName: 'Gruppenname',
         defaultUrlActive: 'Standard-Cloud-Adresse ist fest hinterlegt & aktiv. Daten werden beim Start automatisch aus dem Sheet geladen.',
         autoSyncLabel: 'Auto-Sync aktiv (beim Öffnen laden & bei Änderungen speichern)',
-        pullNow: 'Aus Cloud laden',
-        pushNow: 'In Cloud speichern',
-        resetUrl: 'Standard-URL',
+        pullNow: 'Aus Cloud laden', pushNow: 'In Cloud speichern', resetUrl: 'Standard-URL',
         emptyExpenses: 'Keine Ausgaben vorhanden. Warte auf Cloud-Daten oder füge eine neue Ausgabe hinzu.',
-        paidByShort: 'Bezahlt von',
-        notSyncing: 'Nicht synchronisiert',
-        synced: 'Synchronisiert',
-        syncing: 'Synchronisiert…',
-        saved: 'Gespeichert',
-        offline: 'Offline / Fehler',
-        idleDetail: 'Status: Nicht synchronisiert / Bereit',
-        syncedDetail: 'Status: Synchronisiert mit Google Sheets',
+        paidByShort: 'Bezahlt von', notSyncing: 'Nicht synchronisiert', synced: 'Synchronisiert',
+        syncing: 'Synchronisiert…', saved: 'Gespeichert', offline: 'Offline / Fehler',
+        idleDetail: 'Status: Nicht synchronisiert / Bereit', syncedDetail: 'Status: Synchronisiert mit Google Sheets',
         loadingTitle: 'Verbinde mit Cloud…',
         loadingSub: 'Letzte Daten werden aus Google Sheets geladen. Das dauert meist nur einen Moment.',
         cloudNotActiveTitle: 'Cloud-Zugang noch nicht aktiv',
         cloudNotActiveDesc: 'Ohne Verbindung zum Google Sheet werden keine gemeinsamen Daten geladen oder gespeichert.',
-        checkCloudSync: 'Cloud-Sync prüfen',
-        confirmDeleteExp: 'Diese Ausgabe wirklich löschen?',
+        checkCloudSync: 'Cloud-Sync prüfen', confirmDeleteExp: 'Diese Ausgabe wirklich löschen?',
         confirmDeleteGroup: 'Aktuelle Gruppe wirklich löschen?',
         confirmClearAll: 'Wirklich ALLE Daten in der Ansicht (und bei Auto-Sync in der Cloud) leeren?',
         selectOnePayer: 'Mindestens eine zahlende Person wählen.',
         paidSumMismatch: 'Gezahlte Summe muss dem EUR-Betrag entsprechen (aktuell: ',
-        paidSumOk: 'Gezahlte Beträge passen ✓',
-        sumMustBe100: 'Summe muss 100 % ergeben (aktuell: ',
-        sumMustBeAmount: 'Summe muss exakt den EUR-Betrag ergeben (aktuell: ',
-        sumOk: 'Summe passt ✓',
+        paidSumOk: 'Gezahlte Beträge passen ✓', sumMustBe100: 'Summe muss 100 % ergeben (aktuell: ',
+        sumMustBeAmount: 'Summe muss exakt den EUR-Betrag ergeben (aktuell: ', sumOk: 'Summe passt ✓',
         convertedLabel: 'Umgerechnet: ',
         cat: { accommodation: 'Unterkunft', food: 'Verpflegung', transport: 'Transport', activities: 'Aktivitäten', shopping: 'Einkauf', settlement: 'Ausgleich', other: 'Sonstiges' }
       },
       en: {
-        addExpense: 'Expense',
-        totalExpenses: 'Total',
-        participants: 'Members',
-        entries: 'Entries',
-        expensesTitle: 'Expenses',
-        add: 'Add',
-        chartTitle: 'Spending by Category',
-        chartEmpty: 'No expenses yet for chart.',
-        memberChartTitle: 'Costs per Person (Share & Open)',
-        memberChartLegend: 'Own share vs. paid / open',
-        memberChartEmpty: 'No members or expenses yet.',
-        shareLabel: 'Own share (€)',
-        paidLabel: 'Paid (€)',
-        openLabel: 'Still open (€)',
-        balances: 'Balances',
-        whoOwesWhom: 'Who owes whom?',
-        share: 'Share',
-        shareWhatsapp: 'Copy / share summary for WhatsApp',
-        copiedToast: 'Summary copied – ready to paste',
-        sharedToast: 'Summary shared',
-        allSettled: 'All settled up!',
-        markPaid: 'Mark paid',
-        settlementLabel: 'Settlement',
-        dataManagement: 'Data Management',
-        clearAll: 'Clear all data (start fresh)',
-        newExpense: 'New Expense',
-        editExpense: 'Edit Expense',
-        description: 'Description',
-        amountRaw: 'Amount',
-        currency: 'Currency',
-        date: 'Date',
-        category: 'Category',
-        paidBy: 'Paid by',
-        paidSingle: '1 person',
-        paidMulti: 'Multiple',
-        paidSplitEqual: 'Equal',
-        paidSplitExact: 'Exact shares (€)',
-        splitMode: 'Split (EUR basis)',
-        splitEqual: 'Equal',
-        splitPercent: 'Percent (%)',
-        splitExact: 'Exact (€)',
-        cancel: 'Cancel',
-        save: 'Save',
-        create: 'Create',
-        confirm: 'Confirm',
-        addMembersTitle: 'Add Participants',
-        addMembersHint: 'Names (comma-separated for multiple people)',
-        newGroupTitle: 'Create New Group',
+        addExpense: 'Expense', totalExpenses: 'Total', participants: 'Members', entries: 'Entries',
+        expensesTitle: 'Expenses', add: 'Add', chartTitle: 'Spending by Category',
+        chartEmpty: 'No expenses yet for chart.', memberChartTitle: 'Costs per Person (Share & Open)',
+        memberChartLegend: 'Own share vs. paid / open', memberChartEmpty: 'No members or expenses yet.',
+        shareLabel: 'Own share (€)', paidLabel: 'Paid (€)', openLabel: 'Still open (€)',
+        balances: 'Balances', whoOwesWhom: 'Who owes whom?', share: 'Share',
+        shareWhatsapp: 'Copy / share summary for WhatsApp', copiedToast: 'Copied – ready to paste',
+        sharedToast: 'Shared', allSettled: 'All settled up!', markPaid: 'Mark paid',
+        settlementLabel: 'Settlement', dataManagement: 'Data Management', clearAll: 'Clear all data (start fresh)',
+        newExpense: 'New Expense', editExpense: 'Edit Expense', description: 'Description',
+        amountRaw: 'Amount', currency: 'Currency', date: 'Date', category: 'Category',
+        paidBy: 'Paid by', paidSingle: '1 person', paidMulti: 'Multiple',
+        paidSplitEqual: 'Equal', paidSplitExact: 'Exact shares (€)',
+        splitMode: 'Split (EUR basis)', splitEqual: 'Equal', splitPercent: 'Percent (%)',
+        splitExact: 'Exact (€)', cancel: 'Cancel', save: 'Save', create: 'Create',
+        confirm: 'Confirm', addMembersTitle: 'Add Participants',
+        addMembersHint: 'Names (comma-separated for multiple people)', newGroupTitle: 'Create New Group',
         groupName: 'Group name',
         defaultUrlActive: 'Default cloud URL is preconfigured & active. Data loads automatically from the sheet on startup.',
         autoSyncLabel: 'Auto-sync enabled (load on start & save on changes)',
-        pullNow: 'Load from cloud',
-        pushNow: 'Save to cloud',
-        resetUrl: 'Default URL',
+        pullNow: 'Load from cloud', pushNow: 'Save to cloud', resetUrl: 'Default URL',
         emptyExpenses: 'No expenses yet. Waiting for cloud data or add a new expense.',
-        paidByShort: 'Paid by',
-        notSyncing: 'Not syncing',
-        synced: 'Synced',
-        syncing: 'Syncing…',
-        saved: 'Saved',
-        offline: 'Offline / Error',
-        idleDetail: 'Status: Not syncing / Idle',
-        syncedDetail: 'Status: Synced with Google Sheets',
+        paidByShort: 'Paid by', notSyncing: 'Not syncing', synced: 'Synced',
+        syncing: 'Syncing…', saved: 'Saved', offline: 'Offline / Error',
+        idleDetail: 'Status: Not syncing / Idle', syncedDetail: 'Status: Synced with Google Sheets',
         loadingTitle: 'Connecting to cloud…',
         loadingSub: 'Loading latest data from Google Sheets. This usually takes just a moment.',
         cloudNotActiveTitle: 'Cloud access not active yet',
         cloudNotActiveDesc: 'Without a Google Sheet connection, shared data cannot be loaded or saved.',
-        checkCloudSync: 'Check cloud sync',
-        confirmDeleteExp: 'Delete this expense?',
+        checkCloudSync: 'Check cloud sync', confirmDeleteExp: 'Delete this expense?',
         confirmDeleteGroup: 'Delete the current group?',
         confirmClearAll: 'Clear ALL data (and overwrite cloud if auto-sync is on)?',
         selectOnePayer: 'Select at least one payer.',
         paidSumMismatch: 'Paid total must equal EUR amount (currently: ',
-        paidSumOk: 'Paid shares match ✓',
-        sumMustBe100: 'Total must equal 100% (currently: ',
-        sumMustBeAmount: 'Total must equal exact EUR amount (currently: ',
-        sumOk: 'Total matches ✓',
+        paidSumOk: 'Paid shares match ✓', sumMustBe100: 'Total must equal 100% (currently: ',
+        sumMustBeAmount: 'Total must equal exact EUR amount (currently: ', sumOk: 'Total matches ✓',
         convertedLabel: 'Converted: ',
         cat: { accommodation: 'Accommodation', food: 'Food & Drinks', transport: 'Transport', activities: 'Activities', shopping: 'Shopping', settlement: 'Settlement', other: 'Other' }
       }
@@ -672,8 +638,9 @@
     let currentLang = 'de';
     let currentSyncState = 'idle';
     let lastSyncDetail = '';
-    let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [] }] };
+    let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], shareToken: '' }] };
     let cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
+    let sharedContext = null;
     let syncTimer = null;
     let currentPaidMode = 'single';
     let currentPaidSplitMode = 'equal';
@@ -686,18 +653,35 @@
     function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || key; }
     function tCat(cat) { return `${CAT_EMOJI[cat] || '📦'} ${(I18N[currentLang].cat && I18N[currentLang].cat[cat]) || cat}`; }
     function safeCreateIcons() { try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (e) {} }
-    function safeGet(key) {
-      try { const v = localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
-      try { if (window.name && window.name.startsWith('SPLITLY:')) return JSON.parse(window.name.slice(8))[key] ?? null; } catch (e) {}
-      return null;
+    function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+    function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+
+    function generateToken() {
+      const arr = new Uint8Array(12);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+      else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
     }
-    function safeSet(key, val) {
-      try { localStorage.setItem(key, val); } catch (e) {}
-      try {
-        let bag = (window.name && window.name.startsWith('SPLITLY:')) ? JSON.parse(window.name.slice(8)) : {};
-        bag[key] = val;
-        window.name = 'SPLITLY:' + JSON.stringify(bag);
-      } catch (e) {}
+
+    function ensureGroupToken(group) {
+      if (!group.shareToken) group.shareToken = generateToken();
+      return group.shareToken;
+    }
+
+    function buildGroupShareUrl(group) {
+      const token = ensureGroupToken(group);
+      const u = new URL(window.location.href);
+      u.search = '';
+      u.searchParams.set('group', group.id);
+      u.searchParams.set('token', token);
+      return u.toString();
+    }
+
+    function getUrlShareParams() {
+      const p = new URLSearchParams(window.location.search);
+      const groupId = (p.get('group') || '').trim();
+      const token = (p.get('token') || '').trim();
+      return (groupId && token) ? { groupId, token } : null;
     }
 
     function showToast(msg) {
@@ -727,6 +711,27 @@
       safeCreateIcons();
     }
 
+    function updateSharedModeUI() {
+      const banner = document.getElementById('sharedModeBanner');
+      const pinBadge = document.getElementById('sharedPinBadge');
+      const btnNew = document.getElementById('btnNewGroup');
+      const btnDel = document.getElementById('btnDeleteGroup');
+      const btnClear = document.getElementById('btnClearAll');
+      if (sharedContext) {
+        banner.classList.remove('hidden');
+        pinBadge.classList.toggle('hidden', !sharedContext.hasPin);
+        btnNew.classList.add('hidden');
+        btnDel.classList.add('hidden');
+        btnClear.classList.add('hidden');
+      } else {
+        banner.classList.add('hidden');
+        btnNew.classList.remove('hidden');
+        btnDel.classList.remove('hidden');
+        btnClear.classList.remove('hidden');
+      }
+      safeCreateIcons();
+    }
+
     function openConfirm(msg, onOk) {
       document.getElementById('confirmMessage').textContent = msg;
       confirmCallback = onOk;
@@ -747,21 +752,17 @@
     function updateFxUI() {
       const cur = document.getElementById('expenseCurrency').value || 'EUR';
       const box = document.getElementById('fxBox');
-      const label = document.getElementById('fxRateLabel');
-      const preview = document.getElementById('fxPreview');
-      if (cur === 'EUR') {
-        box.classList.add('hidden');
-        return;
-      }
+      if (cur === 'EUR') { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
-      label.textContent = `Wechselkurs (1 ${cur} = ? €)`;
-      preview.textContent = `${t('convertedLabel')}${formatEur(getEffectiveEurAmount())}`;
+      document.getElementById('fxRateLabel').textContent = `Wechselkurs (1 ${cur} = ? €)`;
+      document.getElementById('fxPreview').textContent = `${t('convertedLabel')}${formatEur(getEffectiveEurAmount())}`;
     }
 
     function getActiveGroup() {
       if (!appData.groups || appData.groups.length === 0) {
-        appData.groups = [{ id: 'grp_' + Date.now(), name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [] }];
-        appData.activeGroupId = appData.groups[0].id;
+        const g = { id: 'grp_' + Date.now(), name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() };
+        appData.groups = [g];
+        appData.activeGroupId = g.id;
       }
       return appData.groups.find(g => g.id === appData.activeGroupId) || appData.groups[0];
     }
@@ -800,10 +801,13 @@
       if (!cloudConfig.autoSync || !cloudConfig.url) { setCloudAccessAlert(true); return; }
       if (syncTimer) clearTimeout(syncTimer);
       setSyncStatus('syncing', t('syncing'));
-      syncTimer = setTimeout(() => pushToCloud(), 400);
+      syncTimer = setTimeout(() => pushActiveGroupToCloud(), 400);
     }
 
     async function pullFromCloud(isInitial) {
+      if (sharedContext) {
+        return pullSharedGroup(sharedContext.groupId, sharedContext.token, sharedContext.pin || '', isInitial);
+      }
       if (!cloudConfig.url) { setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(true); return; }
       if (isInitial) setLoadingState(true);
       setSyncStatus('syncing', t('syncing'));
@@ -813,7 +817,10 @@
         const raw = await res.text();
         const data = raw ? JSON.parse(raw) : null;
         if (data && Array.isArray(data.groups) && data.groups.length > 0) {
-          appData = data;
+          appData.groups = data.groups.map(g => {
+            if (!g.shareToken) g.shareToken = generateToken();
+            return g;
+          });
           if (!appData.groups.some(g => g.id === appData.activeGroupId)) appData.activeGroupId = appData.groups[0].id;
           renderAll();
           setCloudAccessAlert(false);
@@ -830,17 +837,108 @@
       }
     }
 
-    async function pushToCloud() {
-      if (!cloudConfig.url) { setCloudAccessAlert(true); return; }
+    async function pullSharedGroup(groupId, token, pin = '', isInitial = false) {
+      if (!cloudConfig.url) { setLoadingState(false); return; }
+      if (isInitial) setLoadingState(true);
       setSyncStatus('syncing', t('syncing'));
       try {
-        const res = await fetch(cloudConfig.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(appData) });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const u = new URL(cloudConfig.url);
+        u.searchParams.set('group', groupId);
+        u.searchParams.set('token', token);
+        if (pin) u.searchParams.set('pin', pin);
+        u.searchParams.set('t', String(Date.now()));
+
+        const res = await fetch(u.toString(), { method: 'GET', cache: 'no-store' });
+        const data = await res.json();
+
+        if (data && data.ok && data.group) {
+          sharedContext = { groupId, token, pin, hasPin: Boolean(data.hasPin) };
+          appData.groups = [data.group];
+          appData.activeGroupId = data.group.id;
+          closeModal('pinPromptModal');
+          updateSharedModeUI();
+          renderAll();
+          setCloudAccessAlert(false);
+          setSyncStatus('synced', t('syncedDetail'));
+        } else if (data && data.error === 'PIN_REQUIRED_OR_INVALID') {
+          setLoadingState(false);
+          document.getElementById('pinPromptTitle').textContent = data.name ? `PIN für „${data.name}“` : 'PIN erforderlich';
+          document.getElementById('pinPromptError').classList.toggle('hidden', !pin);
+          document.getElementById('pinPromptModal').classList.remove('hidden');
+          document.getElementById('pinPromptInput').focus();
+          safeCreateIcons();
+        } else {
+          setSyncStatus('error', 'Link ungültig');
+          setCloudAccessAlert(true, 'Kein Zugriff auf diese Reise', 'Der Share-Link ist ungültig oder wurde zurückgesetzt.');
+        }
+      } catch (e) {
+        setSyncStatus('error', t('offline'));
+        setCloudAccessAlert(true);
+      } finally {
+        setLoadingState(false);
+      }
+    }
+
+    async function pushActiveGroupToCloud(opts = {}) {
+      const group = getActiveGroup();
+      const token = ensureGroupToken(group);
+      if (!cloudConfig.url) { setCloudAccessAlert(true); return false; }
+      setSyncStatus('syncing', t('syncing'));
+      try {
+        const payload = {
+          action: 'saveGroup',
+          token,
+          pin: (sharedContext && sharedContext.pin) ? sharedContext.pin : '',
+          group
+        };
+        if (opts.updatePin) {
+          payload.updatePin = true;
+          payload.newPin = opts.newPin || '';
+        }
+        const res = await fetch(cloudConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({ ok: res.ok }));
+        if (!res.ok || data.ok === false) throw new Error(data.error || 'SAVE_FAILED');
+        if (typeof data.hasPin === 'boolean') group.hasPin = data.hasPin;
         setCloudAccessAlert(false);
         setSyncStatus('saved', (currentLang === 'en' ? 'Saved at ' : 'Gespeichert um ') + new Date().toLocaleTimeString());
+        return true;
       } catch (e) {
         setSyncStatus('error', currentLang === 'en' ? 'Cloud save failed.' : 'Cloud-Speicherung fehlgeschlagen.');
         setCloudAccessAlert(true);
+        return false;
+      }
+    }
+
+    async function deleteGroupInCloud(group) {
+      if (!cloudConfig.url || !group) return;
+      try {
+        await fetch(cloudConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'deleteGroup', groupId: group.id, token: group.shareToken || '' })
+        });
+      } catch (e) {}
+    }
+
+    async function pushAllToCloud() {
+      if (sharedContext) return pushActiveGroupToCloud();
+      if (!cloudConfig.url) { setCloudAccessAlert(true); return; }
+      setSyncStatus('syncing', t('syncing'));
+      try {
+        const res = await fetch(cloudConfig.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveAll', activeGroupId: appData.activeGroupId, groups: appData.groups })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setCloudAccessAlert(false);
+        setSyncStatus('saved', t('saved'));
+      } catch (e) {
+        setSyncStatus('error', t('offline'));
       }
     }
 
@@ -869,7 +967,6 @@
       (group.expenses || []).forEach(exp => {
         const amount = Number(exp.amount) || 0;
         const isSettlement = exp.category === 'settlement';
-
         if (exp.paidByShares && Object.keys(exp.paidByShares).length > 0) {
           Object.entries(exp.paidByShares).forEach(([payer, paidAmt]) => {
             if (!stats[payer]) stats[payer] = { share: 0, paid: 0, balance: 0 };
@@ -882,7 +979,6 @@
           stats[exp.paidBy].balance += amount;
           if (!isSettlement) stats[exp.paidBy].paid += amount;
         }
-
         Object.entries(getExpenseShares(exp, group.members || [])).forEach(([m, sh]) => {
           if (!stats[m]) stats[m] = { share: 0, paid: 0, balance: 0 };
           stats[m].balance -= sh;
@@ -925,62 +1021,38 @@
       const balances = calculateBalances(group);
       const settlements = calculateSettlements(balances);
       const totalSpending = (group.expenses || []).filter(e => e.category !== 'settlement').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-
       const lines = [
         `Splitly – ${group.name}`,
         `${t('totalExpenses')}: ${formatEur(totalSpending)} (${(group.expenses || []).length} ${t('entries')})`,
-        ''
+        '',
+        `${t('whoOwesWhom')}:`
       ];
-
-      lines.push(`${t('whoOwesWhom')}:`);
-      if (settlements.length === 0) {
-        lines.push(`• ${t('allSettled')}`);
-      } else {
-        settlements.forEach(s => lines.push(`• ${s.from} → ${s.to}: ${formatEur(s.amount)}`));
-      }
-
-      const recent = [...(group.expenses || [])].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
-      if (recent.length > 0) {
-        lines.push('', `${t('expensesTitle')}:`);
-        recent.forEach(exp => {
-          const emoji = getSmartEmoji(exp.title, exp.category || 'other');
-          const orig = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount)
-            ? ` [${exp.originalAmount} ${exp.currency}]` : '';
-          lines.push(`• ${emoji} ${exp.title}: ${formatEur(exp.amount)}${orig} (${exp.paidBy})`);
-        });
-      }
-
+      if (settlements.length === 0) lines.push(`• ${t('allSettled')}`);
+      else settlements.forEach(s => lines.push(`• ${s.from} → ${s.to}: ${formatEur(s.amount)}`));
       return lines.join('\n');
+    }
+
+    async function copyTextSafe(text, toastMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(toastMsg || t('copiedToast'));
+          return;
+        }
+      } catch (e) {}
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast(toastMsg || t('copiedToast'));
     }
 
     async function shareSettlement() {
       const text = buildSettlementText();
       const group = getActiveGroup();
       try {
-        if (navigator.share) {
-          await navigator.share({ title: `Splitly – ${group.name}`, text });
-          showToast(t('sharedToast'));
-          return;
-        }
-      } catch (e) {
-        if (e && e.name === 'AbortError') return;
-      }
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          showToast(t('copiedToast'));
-          return;
-        }
-      } catch (e) {}
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast(t('copiedToast'));
+        if (navigator.share) { await navigator.share({ title: `Splitly – ${group.name}`, text }); showToast(t('sharedToast')); return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      await copyTextSafe(text, t('copiedToast'));
     }
 
     function renderMemberChart(group) {
@@ -988,71 +1060,30 @@
       const members = Object.keys(stats);
       const canvas = document.getElementById('memberChart');
       const empty = document.getElementById('memberChartEmpty');
-
       if (members.length === 0 || (group.expenses || []).length === 0) {
-        canvas.classList.add('hidden');
-        empty.classList.remove('hidden');
-        empty.textContent = t('memberChartEmpty');
+        canvas.classList.add('hidden'); empty.classList.remove('hidden'); empty.textContent = t('memberChartEmpty');
         if (memberChartInstance) { memberChartInstance.destroy(); memberChartInstance = null; }
         return;
       }
-
-      canvas.classList.remove('hidden');
-      empty.classList.add('hidden');
+      canvas.classList.remove('hidden'); empty.classList.add('hidden');
       if (memberChartInstance) memberChartInstance.destroy();
-
-      const shareData = members.map(m => Math.round(stats[m].share * 100) / 100);
-      const paidData = members.map(m => Math.round(stats[m].paid * 100) / 100);
-      const openData = members.map(m => Math.max(0, Math.round((-stats[m].balance) * 100) / 100));
-
       const isDark = document.documentElement.classList.contains('dark');
       const tickColor = isDark ? '#cbd5e1' : '#334155';
       const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
-
       memberChartInstance = new Chart(canvas, {
         type: 'bar',
         data: {
           labels: members,
           datasets: [
-            {
-              label: t('shareLabel'),
-              data: shareData,
-              backgroundColor: 'rgba(99, 102, 241, 0.78)',
-              borderRadius: 6
-            },
-            {
-              label: t('paidLabel'),
-              data: paidData,
-              backgroundColor: 'rgba(16, 185, 129, 0.78)',
-              borderRadius: 6
-            },
-            {
-              label: t('openLabel'),
-              data: openData,
-              backgroundColor: 'rgba(244, 63, 94, 0.85)',
-              borderRadius: 6
-            }
+            { label: t('shareLabel'), data: members.map(m => Math.round(stats[m].share * 100) / 100), backgroundColor: 'rgba(99, 102, 241, 0.78)', borderRadius: 6 },
+            { label: t('paidLabel'), data: members.map(m => Math.round(stats[m].paid * 100) / 100), backgroundColor: 'rgba(16, 185, 129, 0.78)', borderRadius: 6 },
+            { label: t('openLabel'), data: members.map(m => Math.max(0, Math.round((-stats[m].balance) * 100) / 100)), backgroundColor: 'rgba(244, 63, 94, 0.85)', borderRadius: 6 }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { ticks: { color: tickColor }, grid: { display: false } },
-            y: {
-              beginAtZero: true,
-              ticks: { color: tickColor, callback: v => v + ' €' },
-              grid: { color: gridColor }
-            }
-          },
-          plugins: {
-            legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } },
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ctx.dataset.label}: ${formatEur(ctx.parsed.y)}`
-              }
-            }
-          }
+          responsive: true, maintainAspectRatio: false,
+          scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: tickColor, callback: v => v + ' €' }, grid: { color: gridColor } } },
+          plugins: { legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${formatEur(ctx.parsed.y)}` } } }
         }
       });
     }
@@ -1112,8 +1143,7 @@
             ? Object.entries(exp.paidByShares).map(([n, v]) => `${escapeHtml(n)} (${formatEur(v)})`).join(', ')
             : `<strong>${escapeHtml(exp.paidBy)}</strong>`;
           const fxBadge = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount)
-            ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${Number(exp.originalAmount).toFixed(2)} ${escapeHtml(exp.currency)}</div>`
-            : '';
+            ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${Number(exp.originalAmount).toFixed(2)} ${escapeHtml(exp.currency)}</div>` : '';
           const div = document.createElement('div');
           div.className = 'rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 shadow-sm';
           div.innerHTML = `
@@ -1214,6 +1244,16 @@
       safeCreateIcons();
     }
 
+    function openShareGroupModal() {
+      const group = getActiveGroup();
+      document.getElementById('shareGroupModalTitle').textContent = `„${group.name}“ teilen`;
+      document.getElementById('shareLinkOutput').value = buildGroupShareUrl(group);
+      document.getElementById('sharePinInput').value = '';
+      document.getElementById('sharePinStatus').textContent = group.hasPin ? 'Aktuell: PIN-Schutz aktiv 🔒 (leer speichern = PIN entfernen)' : 'Aktuell: kein PIN gesetzt (jeder mit Link hat Zugriff auf diese Reise).';
+      document.getElementById('shareGroupModal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
     function updatePaidModeUI() {
       const sBtn = document.getElementById('paidModeSingle');
       const mBtn = document.getElementById('paidModeMulti');
@@ -1222,23 +1262,18 @@
       if (currentPaidMode === 'single') {
         sBtn.className = 'px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-900 shadow-sm font-semibold';
         mBtn.className = 'px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-400';
-        sel.classList.remove('hidden');
-        box.classList.add('hidden');
+        sel.classList.remove('hidden'); box.classList.add('hidden');
       } else {
         mBtn.className = 'px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-900 shadow-sm font-semibold';
         sBtn.className = 'px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-400';
-        sel.classList.add('hidden');
-        box.classList.remove('hidden');
+        sel.classList.add('hidden'); box.classList.remove('hidden');
       }
-      updatePaidSplitModeUI();
-      validatePaidShares();
+      updatePaidSplitModeUI(); validatePaidShares();
     }
 
     function updatePaidSplitModeUI() {
-      const eqBtn = document.getElementById('paidSplitEqual');
-      const exBtn = document.getElementById('paidSplitExact');
-      eqBtn.className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'equal' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
-      exBtn.className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'exact' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
+      document.getElementById('paidSplitEqual').className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'equal' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
+      document.getElementById('paidSplitExact').className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'exact' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
     }
 
     function renderPaidMultiRows(existing) {
@@ -1246,10 +1281,8 @@
       const box = document.getElementById('expensePaidMultiRows');
       box.innerHTML = '';
       const members = group.members || [];
-      const amount = getEffectiveEurAmount();
       const existingShares = (existing && existing.paidByShares) ? existing.paidByShares : null;
       const checkedPayers = existingShares ? Object.keys(existingShares) : members;
-
       members.forEach(m => {
         const isChecked = checkedPayers.includes(m);
         const val = existingShares && existingShares[m] !== undefined ? existingShares[m] : '';
@@ -1264,33 +1297,23 @@
         `;
         box.appendChild(row);
       });
-
       const syncEqualPaid = () => {
         if (currentPaidSplitMode !== 'equal') return;
         const eurAmt = getEffectiveEurAmount();
         const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
         const share = active.length > 0 ? eurAmt / active.length : 0;
-        document.querySelectorAll('[data-paid-val]').forEach(inp => {
-          const name = inp.getAttribute('data-paid-val');
-          inp.value = active.includes(name) ? share.toFixed(2) : '0.00';
-        });
+        document.querySelectorAll('[data-paid-val]').forEach(inp => { inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00'; });
       };
-
       box.querySelectorAll('.paid-payer-cb').forEach(cb => cb.addEventListener('change', () => { syncEqualPaid(); validatePaidShares(); }));
       box.querySelectorAll('[data-paid-val]').forEach(inp => inp.addEventListener('input', validatePaidShares));
-      syncEqualPaid();
-      validatePaidShares();
+      syncEqualPaid(); validatePaidShares();
     }
 
     function validatePaidShares() {
       const msg = document.getElementById('paidValidationMsg');
       if (currentPaidMode === 'single') { msg.textContent = ''; return true; }
       const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
-      if (active.length === 0) {
-        msg.textContent = t('selectOnePayer');
-        msg.className = 'text-xs font-medium text-rose-500';
-        return false;
-      }
+      if (active.length === 0) { msg.textContent = t('selectOnePayer'); msg.className = 'text-xs font-medium text-rose-500'; return false; }
       if (currentPaidSplitMode === 'equal') { msg.textContent = t('paidSumOk'); msg.className = 'text-xs font-medium text-emerald-600'; return true; }
       const totalAmt = getEffectiveEurAmount();
       const sum = Array.from(document.querySelectorAll('[data-paid-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
@@ -1359,40 +1382,30 @@
       document.getElementById('expenseModalTitle').textContent = existing ? t('editExpense') : t('newExpense');
       document.getElementById('expenseId').value = existing ? existing.id : '';
       document.getElementById('expenseTitle').value = existing ? existing.title : '';
-
       const cur = (existing && existing.currency) ? existing.currency : 'EUR';
       document.getElementById('expenseCurrency').value = cur;
       document.getElementById('expenseFxRate').value = (existing && existing.fxRate) ? existing.fxRate : (DEFAULT_FX_RATES[cur] || 1);
-      document.getElementById('expenseAmount').value = existing
-        ? (cur !== 'EUR' && existing.originalAmount ? existing.originalAmount : existing.amount)
-        : '';
+      document.getElementById('expenseAmount').value = existing ? (cur !== 'EUR' && existing.originalAmount ? existing.originalAmount : existing.amount) : '';
       document.getElementById('expenseDate').value = existing ? existing.date : new Date().toISOString().slice(0, 10);
       updateFxUI();
 
       const catSel = document.getElementById('expenseCategory');
       catSel.innerHTML = '';
       CATEGORIES.forEach(c => {
-        const o = document.createElement('option');
-        o.value = c; o.textContent = tCat(c);
+        const o = document.createElement('option'); o.value = c; o.textContent = tCat(c);
         if ((existing ? existing.category : 'other') === c) o.selected = true;
         catSel.appendChild(o);
       });
-
       const paidSel = document.getElementById('expensePaidBy');
       paidSel.innerHTML = '';
       group.members.forEach(m => {
-        const o = document.createElement('option');
-        o.value = m; o.textContent = m;
+        const o = document.createElement('option'); o.value = m; o.textContent = m;
         if (existing && existing.paidBy === m) o.selected = true;
         paidSel.appendChild(o);
       });
-
-      const hasMulti = existing && existing.paidByShares && Object.keys(existing.paidByShares).length > 1;
-      currentPaidMode = hasMulti ? 'multi' : 'single';
+      currentPaidMode = (existing && existing.paidByShares && Object.keys(existing.paidByShares).length > 1) ? 'multi' : 'single';
       currentPaidSplitMode = 'exact';
-      updatePaidModeUI();
-      renderPaidMultiRows(existing);
-
+      updatePaidModeUI(); renderPaidMultiRows(existing);
       currentSplitMode = existing ? (existing.splitMode || 'equal') : 'equal';
       updateSplitModeUI(); renderSplitRows(existing);
       document.getElementById('expenseModal').classList.remove('hidden');
@@ -1411,31 +1424,67 @@
       document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.getAttribute('data-close-modal'))));
       document.getElementById('confirmCancel').addEventListener('click', () => closeModal('confirmModal'));
       document.getElementById('confirmOk').addEventListener('click', () => { const fn = confirmCallback; confirmCallback = null; closeModal('confirmModal'); if (fn) fn(); });
+
       document.getElementById('btnThemeToggle').addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         safeSet(THEME_KEY, isDark ? 'dark' : 'light');
-        renderMemberChart(getActiveGroup());
-        renderChart(getActiveGroup());
+        renderMemberChart(getActiveGroup()); renderChart(getActiveGroup());
       });
       document.getElementById('btnLangToggle').addEventListener('click', () => { currentLang = currentLang === 'de' ? 'en' : 'de'; safeSet(LANG_KEY, currentLang); applyLanguage(); });
-      document.getElementById('groupSelect').addEventListener('change', e => { appData.activeGroupId = e.target.value; scheduleCloudPush(); renderAll(); });
-      document.getElementById('btnNewGroup').addEventListener('click', () => { document.getElementById('newGroupName').value = ''; document.getElementById('newGroupMembers').value = ''; document.getElementById('groupModal').classList.remove('hidden'); });
-      document.getElementById('groupForm').addEventListener('submit', e => {
+      document.getElementById('groupSelect').addEventListener('change', e => { appData.activeGroupId = e.target.value; renderAll(); });
+
+      document.getElementById('btnShareGroupLink').addEventListener('click', openShareGroupModal);
+      document.getElementById('btnSavePin').addEventListener('click', async () => {
+        const newPin = document.getElementById('sharePinInput').value.trim();
+        const ok = await pushActiveGroupToCloud({ updatePin: true, newPin });
+        if (ok) {
+          const group = getActiveGroup();
+          document.getElementById('sharePinStatus').textContent = group.hasPin ? 'PIN gespeichert & aktiv 🔒' : 'PIN entfernt – nur Link-Schutz aktiv.';
+          showToast(group.hasPin ? 'PIN gespeichert' : 'PIN entfernt');
+        }
+      });
+      document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
+        const group = getActiveGroup();
+        await pushActiveGroupToCloud();
+        const url = buildGroupShareUrl(group);
+        document.getElementById('shareLinkOutput').value = url;
+        await copyTextSafe(url, `Link für „${group.name}“ kopiert`);
+      });
+
+      document.getElementById('pinPromptForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const pin = document.getElementById('pinPromptInput').value.trim();
+        const p = getUrlShareParams();
+        if (p) await pullSharedGroup(p.groupId, p.token, pin, true);
+      });
+
+      document.getElementById('btnNewGroup').addEventListener('click', () => {
+        document.getElementById('newGroupName').value = '';
+        document.getElementById('newGroupMembers').value = '';
+        document.getElementById('newGroupPin').value = '';
+        document.getElementById('groupModal').classList.remove('hidden');
+      });
+      document.getElementById('groupForm').addEventListener('submit', async e => {
         e.preventDefault();
         const name = document.getElementById('newGroupName').value.trim();
         const members = document.getElementById('newGroupMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+        const newPin = document.getElementById('newGroupPin').value.trim();
         if (!name) return;
         const id = 'grp_' + Date.now();
-        appData.groups.push({ id, name, members: [...new Set(members)], expenses: [] });
+        appData.groups.push({ id, name, members: [...new Set(members)], expenses: [], shareToken: generateToken(), hasPin: Boolean(newPin) });
         appData.activeGroupId = id;
-        scheduleCloudPush(); renderAll(); closeModal('groupModal');
+        renderAll(); closeModal('groupModal');
+        await pushActiveGroupToCloud({ updatePin: true, newPin });
       });
-      document.getElementById('btnDeleteGroup').addEventListener('click', () => openConfirm(t('confirmDeleteGroup'), () => {
+
+      document.getElementById('btnDeleteGroup').addEventListener('click', () => openConfirm(t('confirmDeleteGroup'), async () => {
         const g = getActiveGroup();
+        await deleteGroupInCloud(g);
         appData.groups = appData.groups.filter(x => x.id !== g.id);
-        appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : 'grp_' + Date.now();
-        scheduleCloudPush(); renderAll();
+        appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
+        renderAll();
       }));
+
       document.getElementById('btnAddMember').addEventListener('click', () => { document.getElementById('memberNamesInput').value = ''; document.getElementById('memberModal').classList.remove('hidden'); });
       document.getElementById('memberForm').addEventListener('submit', e => {
         e.preventDefault();
@@ -1443,24 +1492,21 @@
         document.getElementById('memberNamesInput').value.split(',').map(s => s.trim()).filter(Boolean).forEach(n => { if (!group.members.includes(n)) group.members.push(n); });
         scheduleCloudPush(); renderAll(); closeModal('memberModal');
       });
+
       document.getElementById('btnAddExpenseSecondary').addEventListener('click', () => openExpenseModal(null));
       document.getElementById('btnShareSettlement').addEventListener('click', shareSettlement);
       document.getElementById('btnShareSummarySecondary').addEventListener('click', shareSettlement);
 
       const syncAllAmountDependent = () => {
-        updateFxUI();
-        validateSplit();
+        updateFxUI(); validateSplit();
         if (currentPaidMode === 'multi' && currentPaidSplitMode === 'equal') {
           const eurAmt = getEffectiveEurAmount();
           const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
           const share = active.length > 0 ? eurAmt / active.length : 0;
-          document.querySelectorAll('[data-paid-val]').forEach(inp => {
-            inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00';
-          });
+          document.querySelectorAll('[data-paid-val]').forEach(inp => { inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00'; });
         }
         validatePaidShares();
       };
-
       document.getElementById('expenseAmount').addEventListener('input', syncAllAmountDependent);
       document.getElementById('expenseCurrency').addEventListener('change', () => {
         const cur = document.getElementById('expenseCurrency').value || 'EUR';
@@ -1473,8 +1519,8 @@
       document.getElementById('paidModeMulti').addEventListener('click', () => { currentPaidMode = 'multi'; updatePaidModeUI(); renderPaidMultiRows(null); });
       document.getElementById('paidSplitEqual').addEventListener('click', () => { currentPaidSplitMode = 'equal'; updatePaidSplitModeUI(); renderPaidMultiRows(null); });
       document.getElementById('paidSplitExact').addEventListener('click', () => { currentPaidSplitMode = 'exact'; updatePaidSplitModeUI(); renderPaidMultiRows(null); });
-
       document.querySelectorAll('.split-mode-btn').forEach(btn => btn.addEventListener('click', () => { currentSplitMode = btn.getAttribute('data-split-mode'); updateSplitModeUI(); renderSplitRows(null); }));
+
       document.getElementById('expenseForm').addEventListener('submit', e => {
         e.preventDefault();
         if (!validateSplit() || !validatePaidShares()) return;
@@ -1492,8 +1538,7 @@
         let paidByShares = null;
         if (currentPaidMode === 'multi') {
           paidByShares = {};
-          let topPayer = '';
-          let topVal = -1;
+          let topPayer = '', topVal = -1;
           document.querySelectorAll('[data-paid-val]').forEach(inp => {
             const name = inp.getAttribute('data-paid-val');
             const val = parseFloat(inp.value) || 0;
@@ -1502,25 +1547,20 @@
           });
           paidBy = topPayer || (group.members[0] || '');
         }
-
         const splitBetween = Array.from(document.querySelectorAll('.split-member-cb:checked')).map(c => c.value);
         if (currentSplitMode === 'equal' && splitBetween.length === 0) return;
         const splitValues = {};
         if (currentSplitMode !== 'equal') document.querySelectorAll('[data-split-val]').forEach(inp => { splitValues[inp.getAttribute('data-split-val')] = parseFloat(inp.value) || 0; });
-        const payload = {
-          id: id || ('exp_' + Date.now()),
-          title, amount, currency, originalAmount, fxRate,
-          date, category, paidBy, paidByShares,
-          splitMode: currentSplitMode, splitBetween, splitValues
-        };
+        const payload = { id: id || ('exp_' + Date.now()), title, amount, currency, originalAmount, fxRate, date, category, paidBy, paidByShares, splitMode: currentSplitMode, splitBetween, splitValues };
         if (id) { const idx = group.expenses.findIndex(x => x.id === id); if (idx >= 0) group.expenses[idx] = payload; }
         else group.expenses.push(payload);
         scheduleCloudPush(); renderAll(); closeModal('expenseModal');
       });
-      document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), () => {
+
+      document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), async () => {
         const id = 'grp_' + Date.now();
-        appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [] }] };
-        scheduleCloudPush(); renderAll();
+        appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() }] };
+        await pushAllToCloud(); renderAll();
       }));
 
       document.getElementById('btnOpenCloud').addEventListener('click', openCloudModal);
@@ -1540,7 +1580,7 @@
         openCloudModal();
       });
       document.getElementById('btnCloudPull').addEventListener('click', () => pullFromCloud(false));
-      document.getElementById('btnCloudPush').addEventListener('click', () => pushToCloud());
+      document.getElementById('btnCloudPush').addEventListener('click', () => pushActiveGroupToCloud());
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const a = document.createElement('a');
@@ -1551,7 +1591,7 @@
       document.getElementById('importJsonInput').addEventListener('change', e => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
-        r.onload = () => { try { const p = JSON.parse(r.result); if (p && Array.isArray(p.groups)) { appData = p; scheduleCloudPush(); renderAll(); } } catch (err) {} };
+        r.onload = () => { try { const p = JSON.parse(r.result); if (p && Array.isArray(p.groups)) { appData = p; pushAllToCloud(); renderAll(); } } catch (err) {} };
         r.readAsText(f); e.target.value = '';
       });
     }
@@ -1566,8 +1606,17 @@
       }
       wireEvents();
       applyLanguage();
-      if (cloudConfig.autoSync && cloudConfig.url) pullFromCloud(true);
-      else { setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(true); }
+
+      const shareParams = getUrlShareParams();
+      if (shareParams) {
+        sharedContext = { groupId: shareParams.groupId, token: shareParams.token, pin: '', hasPin: false };
+        updateSharedModeUI();
+        pullSharedGroup(shareParams.groupId, shareParams.token, '', true);
+      } else if (cloudConfig.autoSync && cloudConfig.url) {
+        pullFromCloud(true);
+      } else {
+        setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(true);
+      }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
