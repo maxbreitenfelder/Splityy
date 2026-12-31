@@ -63,7 +63,7 @@
   <!-- Toast für Teilen / Kopieren -->
   <div id="shareToast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg fade-in"></div>
 
-  <!-- Header -->
+  <!-- Header (ohne Add-Expense Button) -->
   <header class="relative z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 flex-wrap">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <select id="groupSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[200px] sm:max-w-[260px]"></select>
+          <select id="groupSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 max-w-[180px] sm:max-w-[240px]"></select>
           <button id="btnNewGroup" type="button" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </button>
@@ -95,11 +95,6 @@
           EN
         </button>
 
-        <button id="btnAddExpense" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm transition">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span data-i18n="addExpense">Ausgabe</span>
-        </button>
-
         <button id="btnThemeToggle" type="button" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
@@ -109,10 +104,10 @@
   </header>
 
   <!-- Main -->
-  <main class="max-w-6xl mx-auto px-4 py-6 pb-12 space-y-6">
-    <div id="cloudAccessAlert" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/70 dark:border-amber-600 px-4 py-3.5 text-amber-950 dark:text-amber-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
+  <main class="max-w-6xl mx-auto px-4 py-4 pb-12 space-y-4">
+    <div id="cloudAccessAlert" class="hidden rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/70 dark:border-amber-600 px-4 py-3 text-amber-950 dark:text-amber-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-400/25 flex items-center justify-center shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-400/25 flex items-center justify-center shrink-0">
           <i data-lucide="cloud-off" class="w-5 h-5 text-amber-700 dark:text-amber-300"></i>
         </div>
         <div>
@@ -127,58 +122,25 @@
       </button>
     </div>
 
-    <!-- Summary Stats -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-        <div data-i18n="totalExpenses" class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Gesamtausgaben</div>
-        <div id="statTotal" class="mt-1 text-2xl font-bold tabular-nums">0,00 €</div>
+    <!-- Kompakte Summary Stats -->
+    <section class="grid grid-cols-3 gap-2.5">
+      <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2.5 shadow-sm">
+        <div data-i18n="totalExpenses" class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Gesamt</div>
+        <div id="statTotal" class="mt-0.5 text-base sm:text-xl font-bold tabular-nums truncate">0,00 €</div>
       </div>
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-        <div data-i18n="participants" class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Teilnehmer</div>
-        <div id="statMembers" class="mt-1 text-2xl font-bold tabular-nums">0</div>
+      <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2.5 shadow-sm flex flex-col justify-center">
+        <div data-i18n="participants" class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Teilnehmer</div>
+        <div id="statMembers" class="mt-0.5 text-base sm:text-xl font-bold tabular-nums">0</div>
       </div>
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-        <div data-i18n="entries" class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Einträge</div>
-        <div id="statExpenses" class="mt-1 text-2xl font-bold tabular-nums">0</div>
+      <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2.5 shadow-sm flex flex-col justify-center">
+        <div data-i18n="entries" class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">Einträge</div>
+        <div id="statExpenses" class="mt-0.5 text-base sm:text-xl font-bold tabular-nums">0</div>
       </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Left: Expenses + Chart -->
-      <section class="lg:col-span-2 space-y-6">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 data-i18n="expensesTitle" class="text-base font-semibold">Ausgaben</h2>
-            <button id="btnAddExpenseSecondary" type="button" class="text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-              <span data-i18n="add">Hinzufügen</span>
-            </button>
-          </div>
-          <div id="expensesList" class="space-y-2.5"></div>
-        </div>
-
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <h2 data-i18n="chartTitle" class="text-sm font-semibold">Ausgaben nach Kategorie</h2>
-          <div class="relative h-64 flex items-center justify-center">
-            <canvas id="categoryChart"></canvas>
-            <div id="chartEmpty" class="hidden text-xs text-slate-400"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right: Members, Balances, Settlements -->
-      <section class="space-y-6">
-        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
-            <button id="btnAddMember" type="button" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
-              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-              <span data-i18n="add">Hinzufügen</span>
-            </button>
-          </div>
-          <div id="membersList" class="flex flex-wrap gap-2"></div>
-        </div>
-
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Right (auf Mobilgeräten zuerst sichtbar): Salden + Wer schuldet wem? -->
+      <section class="lg:col-start-3 space-y-4">
         <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
           <h2 data-i18n="balances" class="text-sm font-semibold">Salden</h2>
           <div id="balancesList" class="space-y-2 text-sm"></div>
@@ -195,6 +157,17 @@
           <div id="settlementsList" class="space-y-2 text-sm"></div>
         </div>
 
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
+            <button id="btnAddMember" type="button" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span data-i18n="add">Hinzufügen</span>
+            </button>
+          </div>
+          <div id="membersList" class="flex flex-wrap gap-2"></div>
+        </div>
+
         <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-2">
           <h2 data-i18n="dataManagement" class="text-sm font-semibold">Datenverwaltung</h2>
           <button id="btnShareSummarySecondary" type="button" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 transition inline-flex items-center gap-2">
@@ -205,6 +178,40 @@
             <i data-lucide="trash" class="w-3.5 h-3.5"></i>
             <span data-i18n="clearAll">Alle Daten leeren (neu starten)</span>
           </button>
+        </div>
+      </section>
+
+      <!-- Left: Expenses + Charts -->
+      <section class="lg:col-span-2 lg:row-start-1 space-y-5">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 data-i18n="expensesTitle" class="text-base font-semibold">Ausgaben</h2>
+            <button id="btnAddExpenseSecondary" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-sm font-semibold shadow-md shadow-brand-600/25 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span data-i18n="newExpense">Neue Ausgabe</span>
+            </button>
+          </div>
+          <div id="expensesList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Kosten pro Person (Blockdiagramm + Überlagerung) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 data-i18n="memberChartTitle" class="text-sm font-semibold">Kosten pro Person (Anteil &amp; Offen)</h2>
+            <span data-i18n="memberChartLegend" class="text-[11px] text-slate-500 dark:text-slate-400">Balken: eigener Anteil vs. gezahlt/offen</span>
+          </div>
+          <div class="relative h-64 flex items-center justify-center">
+            <canvas id="memberChart"></canvas>
+            <div id="memberChartEmpty" class="hidden text-xs text-slate-400"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <h2 data-i18n="chartTitle" class="text-sm font-semibold">Ausgaben nach Kategorie</h2>
+          <div class="relative h-60 flex items-center justify-center">
+            <canvas id="categoryChart"></canvas>
+            <div id="chartEmpty" class="hidden text-xs text-slate-400"></div>
+          </div>
         </div>
       </section>
     </div>
@@ -224,21 +231,49 @@
         <input type="hidden" id="expenseId" />
         <div>
           <label data-i18n="description" class="block text-xs font-medium mb-1">Beschreibung</label>
-          <input id="expenseTitle" type="text" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="expenseTitle" type="text" required placeholder="z. B. Surfboards, Sprit, Hütte" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div>
-            <label data-i18n="amount" class="block text-xs font-medium mb-1">Betrag (€)</label>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="col-span-1">
+            <label data-i18n="amountRaw" class="block text-xs font-medium mb-1">Betrag</label>
             <input id="expenseAmount" type="number" step="0.01" min="0.01" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
-          <div>
+          <div class="col-span-1">
+            <label data-i18n="currency" class="block text-xs font-medium mb-1">Währung</label>
+            <select id="expenseCurrency" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="EUR">EUR (€)</option>
+              <option value="USD">USD ($)</option>
+              <option value="CHF">CHF</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="MAD">MAD (DH)</option>
+              <option value="TRY">TRY (₺)</option>
+              <option value="NOK">NOK</option>
+              <option value="SEK">SEK</option>
+              <option value="DKK">DKK</option>
+              <option value="PLN">PLN</option>
+              <option value="CZK">CZK</option>
+              <option value="JPY">JPY (¥)</option>
+              <option value="OTHER">Andere</option>
+            </select>
+          </div>
+          <div class="col-span-1">
             <label data-i18n="date" class="block text-xs font-medium mb-1">Datum</label>
-            <input id="expenseDate" type="date" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input id="expenseDate" type="date" required class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
-          <div class="col-span-2 sm:col-span-1">
+          <div class="col-span-1">
             <label data-i18n="category" class="block text-xs font-medium mb-1">Kategorie</label>
-            <select id="expenseCategory" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+            <select id="expenseCategory" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
           </div>
+        </div>
+
+        <!-- Wechselkurs Box (nur bei Fremdwährung) -->
+        <div id="fxBox" class="hidden rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label for="expenseFxRate" id="fxRateLabel" class="font-medium text-indigo-900 dark:text-indigo-200">Wechselkurs (1 USD = ? €)</label>
+            <input id="expenseFxRate" type="number" step="0.0001" min="0.0001" value="1" class="w-28 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-right text-xs font-mono" />
+          </div>
+          <div id="fxPreview" class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 text-right">Umgerechnet: 0,00 €</div>
         </div>
 
         <!-- Paid By (Single or Multiple) -->
@@ -425,16 +460,68 @@
       other: '#8b5cf6'
     };
 
+    const SMART_ICON_RULES = [
+      [/surf|brett|board|welle|wave|neopren|wetsuit/i, '🏄'],
+      [/sprit|tanken|tank|diesel|benzin|gas|fuel|petrol/i, '⛽'],
+      [/auto|mietwagen|car|van|camper|parken|parking|maut|toll|fähre|ferry/i, '🚗'],
+      [/flug|flight|plane|airport|flughafen/i, '✈️'],
+      [/zug|bahn|train|bus|ubahn|u-bahn|s-bahn|tram|taxi|uber|bolt/i, '🚆'],
+      [/ski|snowboard|skipass|lift|touren|piste|gondel/i, '🎿'],
+      [/berg|hütte|alm|wandern|hike|kletter|climb|boulder/i, '🏔️'],
+      [/zelt|camp|camping/i, '⛺'],
+      [/hotel|hostel|airbnb|unterkunft|zimmer|fewo|apartment|nacht/i, '🏠'],
+      [/kaffee|coffee|cafe|café|espresso|bäcker|bakery|frühstück|breakfast/i, '☕'],
+      [/bier|beer|bar|pub|kneipe|cocktail|wein|wine|drink|party|club/i, '🍺'],
+      [/pizza/i, '🍕'],
+      [/burger/i, '🍔'],
+      [/eis|ice ?cream|gelato/i, '🍦'],
+      [/supermarkt|einkauf|lidl|aldi|rewe|edeka|kaufland|dm|rossmann|grocer|markt/i, '🛒'],
+      [/restaurant|essen|dinner|abendessen|mittag|lunch|food|meal/i, '🍽️'],
+      [/apotheke|arzt|medikament|pharmacy/i, '💊'],
+      [/ticket|eintritt|museum|kino|concert|konzert|festival|spa|therme|sauna/i, '🎟️'],
+      [/ausgleich|settlement/i, '💸']
+    ];
+
+    function getSmartEmoji(title, category) {
+      const text = String(title || '');
+      for (const [regex, emoji] of SMART_ICON_RULES) {
+        if (regex.test(text)) return emoji;
+      }
+      return CAT_EMOJI[category] || '📦';
+    }
+
+    const DEFAULT_FX_RATES = {
+      EUR: 1,
+      USD: 0.92,
+      CHF: 1.06,
+      GBP: 1.18,
+      MAD: 0.093,
+      TRY: 0.026,
+      NOK: 0.086,
+      SEK: 0.089,
+      DKK: 0.134,
+      PLN: 0.235,
+      CZK: 0.040,
+      JPY: 0.0060,
+      OTHER: 1
+    };
+
     const I18N = {
       de: {
         addExpense: 'Ausgabe',
-        totalExpenses: 'Gesamtausgaben',
+        totalExpenses: 'Gesamt',
         participants: 'Teilnehmer',
         entries: 'Einträge',
         expensesTitle: 'Ausgaben',
         add: 'Hinzufügen',
         chartTitle: 'Ausgaben nach Kategorie',
         chartEmpty: 'Noch keine Ausgaben für das Diagramm.',
+        memberChartTitle: 'Kosten pro Person (Anteil & Offen)',
+        memberChartLegend: 'Eigener Anteil vs. bezahlt / offen',
+        memberChartEmpty: 'Noch keine Teilnehmer oder Ausgaben.',
+        shareLabel: 'Eigener Anteil (€)',
+        paidLabel: 'Ausgelegt / Bezahlt (€)',
+        openLabel: 'Noch offen (€)',
         balances: 'Salden',
         whoOwesWhom: 'Wer schuldet wem?',
         share: 'Teilen',
@@ -449,7 +536,8 @@
         newExpense: 'Neue Ausgabe',
         editExpense: 'Ausgabe bearbeiten',
         description: 'Beschreibung',
-        amount: 'Betrag (€)',
+        amountRaw: 'Betrag',
+        currency: 'Währung',
         date: 'Datum',
         category: 'Kategorie',
         paidBy: 'Bezahlt von',
@@ -457,7 +545,7 @@
         paidMulti: 'Mehrere',
         paidSplitEqual: 'Gleichmäßig',
         paidSplitExact: 'Absolut anteilig (€)',
-        splitMode: 'Aufteilung',
+        splitMode: 'Aufteilung (Basis: €)',
         splitEqual: 'Gleichmäßig',
         splitPercent: 'Prozent (%)',
         splitExact: 'Festwerte (€)',
@@ -492,22 +580,29 @@
         confirmDeleteGroup: 'Aktuelle Gruppe wirklich löschen?',
         confirmClearAll: 'Wirklich ALLE Daten in der Ansicht (und bei Auto-Sync in der Cloud) leeren?',
         selectOnePayer: 'Mindestens eine zahlende Person wählen.',
-        paidSumMismatch: 'Gezahlte Summe muss dem Betrag entsprechen (aktuell: ',
+        paidSumMismatch: 'Gezahlte Summe muss dem EUR-Betrag entsprechen (aktuell: ',
         paidSumOk: 'Gezahlte Beträge passen ✓',
         sumMustBe100: 'Summe muss 100 % ergeben (aktuell: ',
-        sumMustBeAmount: 'Summe muss exakt den Betrag ergeben (aktuell: ',
+        sumMustBeAmount: 'Summe muss exakt den EUR-Betrag ergeben (aktuell: ',
         sumOk: 'Summe passt ✓',
+        convertedLabel: 'Umgerechnet: ',
         cat: { accommodation: 'Unterkunft', food: 'Verpflegung', transport: 'Transport', activities: 'Aktivitäten', shopping: 'Einkauf', settlement: 'Ausgleich', other: 'Sonstiges' }
       },
       en: {
         addExpense: 'Expense',
-        totalExpenses: 'Total Expenses',
-        participants: 'Participants',
+        totalExpenses: 'Total',
+        participants: 'Members',
         entries: 'Entries',
         expensesTitle: 'Expenses',
         add: 'Add',
         chartTitle: 'Spending by Category',
         chartEmpty: 'No expenses yet for chart.',
+        memberChartTitle: 'Costs per Person (Share & Open)',
+        memberChartLegend: 'Own share vs. paid / open',
+        memberChartEmpty: 'No members or expenses yet.',
+        shareLabel: 'Own share (€)',
+        paidLabel: 'Paid (€)',
+        openLabel: 'Still open (€)',
         balances: 'Balances',
         whoOwesWhom: 'Who owes whom?',
         share: 'Share',
@@ -522,7 +617,8 @@
         newExpense: 'New Expense',
         editExpense: 'Edit Expense',
         description: 'Description',
-        amount: 'Amount (€)',
+        amountRaw: 'Amount',
+        currency: 'Currency',
         date: 'Date',
         category: 'Category',
         paidBy: 'Paid by',
@@ -530,7 +626,7 @@
         paidMulti: 'Multiple',
         paidSplitEqual: 'Equal',
         paidSplitExact: 'Exact shares (€)',
-        splitMode: 'Split',
+        splitMode: 'Split (EUR basis)',
         splitEqual: 'Equal',
         splitPercent: 'Percent (%)',
         splitExact: 'Exact (€)',
@@ -565,11 +661,12 @@
         confirmDeleteGroup: 'Delete the current group?',
         confirmClearAll: 'Clear ALL data (and overwrite cloud if auto-sync is on)?',
         selectOnePayer: 'Select at least one payer.',
-        paidSumMismatch: 'Paid total must equal amount (currently: ',
+        paidSumMismatch: 'Paid total must equal EUR amount (currently: ',
         paidSumOk: 'Paid shares match ✓',
         sumMustBe100: 'Total must equal 100% (currently: ',
-        sumMustBeAmount: 'Total must equal exact amount (currently: ',
+        sumMustBeAmount: 'Total must equal exact EUR amount (currently: ',
         sumOk: 'Total matches ✓',
+        convertedLabel: 'Converted: ',
         cat: { accommodation: 'Accommodation', food: 'Food & Drinks', transport: 'Transport', activities: 'Activities', shopping: 'Shopping', settlement: 'Settlement', other: 'Other' }
       }
     };
@@ -584,6 +681,7 @@
     let currentPaidSplitMode = 'equal';
     let currentSplitMode = 'equal';
     let chartInstance = null;
+    let memberChartInstance = null;
     let confirmCallback = null;
     let toastTimer = null;
 
@@ -639,6 +737,28 @@
     function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function formatEur(v) { return new Intl.NumberFormat(currentLang === 'en' ? 'en-DE' : 'de-DE', { style: 'currency', currency: 'EUR' }).format(Number(v) || 0); }
+
+    function getEffectiveEurAmount() {
+      const raw = parseFloat(document.getElementById('expenseAmount').value) || 0;
+      const cur = document.getElementById('expenseCurrency').value || 'EUR';
+      if (cur === 'EUR') return raw;
+      const rate = parseFloat(document.getElementById('expenseFxRate').value) || 1;
+      return Math.round(raw * rate * 100) / 100;
+    }
+
+    function updateFxUI() {
+      const cur = document.getElementById('expenseCurrency').value || 'EUR';
+      const box = document.getElementById('fxBox');
+      const label = document.getElementById('fxRateLabel');
+      const preview = document.getElementById('fxPreview');
+      if (cur === 'EUR') {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      label.textContent = `Wechselkurs (1 ${cur} = ? €)`;
+      preview.textContent = `${t('convertedLabel')}${formatEur(getEffectiveEurAmount())}`;
+    }
 
     function getActiveGroup() {
       if (!appData.groups || appData.groups.length === 0) {
@@ -745,25 +865,39 @@
       return shares;
     }
 
-    function calculateBalances(group) {
-      const balances = {};
-      (group.members || []).forEach(m => { balances[m] = 0; });
+    function calculateMemberStats(group) {
+      const stats = {};
+      (group.members || []).forEach(m => { stats[m] = { share: 0, paid: 0, balance: 0 }; });
       (group.expenses || []).forEach(exp => {
         const amount = Number(exp.amount) || 0;
+        const isSettlement = exp.category === 'settlement';
+
         if (exp.paidByShares && Object.keys(exp.paidByShares).length > 0) {
           Object.entries(exp.paidByShares).forEach(([payer, paidAmt]) => {
-            if (balances[payer] === undefined) balances[payer] = 0;
-            balances[payer] += Number(paidAmt) || 0;
+            if (!stats[payer]) stats[payer] = { share: 0, paid: 0, balance: 0 };
+            const v = Number(paidAmt) || 0;
+            stats[payer].balance += v;
+            if (!isSettlement) stats[payer].paid += v;
           });
         } else {
-          if (balances[exp.paidBy] === undefined) balances[exp.paidBy] = 0;
-          balances[exp.paidBy] += amount;
+          if (!stats[exp.paidBy]) stats[exp.paidBy] = { share: 0, paid: 0, balance: 0 };
+          stats[exp.paidBy].balance += amount;
+          if (!isSettlement) stats[exp.paidBy].paid += amount;
         }
+
         Object.entries(getExpenseShares(exp, group.members || [])).forEach(([m, sh]) => {
-          if (balances[m] === undefined) balances[m] = 0;
-          balances[m] -= sh;
+          if (!stats[m]) stats[m] = { share: 0, paid: 0, balance: 0 };
+          stats[m].balance -= sh;
+          if (!isSettlement) stats[m].share += sh;
         });
       });
+      return stats;
+    }
+
+    function calculateBalances(group) {
+      const stats = calculateMemberStats(group);
+      const balances = {};
+      Object.entries(stats).forEach(([name, st]) => { balances[name] = st.balance; });
       return balances;
     }
 
@@ -811,8 +945,10 @@
       if (recent.length > 0) {
         lines.push('', `${t('expensesTitle')}:`);
         recent.forEach(exp => {
-          const emoji = CAT_EMOJI[exp.category || 'other'] || '📦';
-          lines.push(`• ${emoji} ${exp.title}: ${formatEur(exp.amount)} (${exp.paidBy})`);
+          const emoji = getSmartEmoji(exp.title, exp.category || 'other');
+          const orig = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount)
+            ? ` [${exp.originalAmount} ${exp.currency}]` : '';
+          lines.push(`• ${emoji} ${exp.title}: ${formatEur(exp.amount)}${orig} (${exp.paidBy})`);
         });
       }
 
@@ -847,6 +983,80 @@
       document.execCommand('copy');
       document.body.removeChild(ta);
       showToast(t('copiedToast'));
+    }
+
+    function renderMemberChart(group) {
+      const stats = calculateMemberStats(group);
+      const members = Object.keys(stats);
+      const canvas = document.getElementById('memberChart');
+      const empty = document.getElementById('memberChartEmpty');
+
+      if (members.length === 0 || (group.expenses || []).length === 0) {
+        canvas.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.textContent = t('memberChartEmpty');
+        if (memberChartInstance) { memberChartInstance.destroy(); memberChartInstance = null; }
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      empty.classList.add('hidden');
+      if (memberChartInstance) memberChartInstance.destroy();
+
+      const shareData = members.map(m => Math.round(stats[m].share * 100) / 100);
+      const paidData = members.map(m => Math.round(stats[m].paid * 100) / 100);
+      const openData = members.map(m => Math.max(0, Math.round((-stats[m].balance) * 100) / 100));
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const tickColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
+
+      memberChartInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: members,
+          datasets: [
+            {
+              label: t('shareLabel'),
+              data: shareData,
+              backgroundColor: 'rgba(99, 102, 241, 0.78)',
+              borderRadius: 6
+            },
+            {
+              label: t('paidLabel'),
+              data: paidData,
+              backgroundColor: 'rgba(16, 185, 129, 0.78)',
+              borderRadius: 6
+            },
+            {
+              label: t('openLabel'),
+              data: openData,
+              backgroundColor: 'rgba(244, 63, 94, 0.85)',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              ticks: { color: tickColor, callback: v => v + ' €' },
+              grid: { color: gridColor }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${formatEur(ctx.parsed.y)}`
+              }
+            }
+          }
+        }
+      });
     }
 
     function renderChart(group) {
@@ -898,11 +1108,14 @@
       } else {
         [...group.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(exp => {
           const cat = exp.category || 'other';
-          const emoji = CAT_EMOJI[cat] || '📦';
+          const emoji = getSmartEmoji(exp.title, cat);
           const color = CAT_COLORS[cat] || '#64748b';
           const payersLabel = exp.paidByShares && Object.keys(exp.paidByShares).length > 1
             ? Object.entries(exp.paidByShares).map(([n, v]) => `${escapeHtml(n)} (${formatEur(v)})`).join(', ')
             : `<strong>${escapeHtml(exp.paidBy)}</strong>`;
+          const fxBadge = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount)
+            ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${Number(exp.originalAmount).toFixed(2)} ${escapeHtml(exp.currency)}</div>`
+            : '';
           const div = document.createElement('div');
           div.className = 'rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 shadow-sm';
           div.innerHTML = `
@@ -917,7 +1130,10 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="font-semibold text-sm tabular-nums mr-1">${formatEur(exp.amount)}</span>
+              <div class="text-right mr-1">
+                <div class="font-semibold text-sm tabular-nums">${formatEur(exp.amount)}</div>
+                ${fxBadge}
+              </div>
               <button data-edit-exp="${exp.id}" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               <button data-del-exp="${exp.id}" type="button" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
@@ -935,14 +1151,22 @@
         mList.appendChild(chip);
       });
 
-      const balances = calculateBalances(group);
+      const stats = calculateMemberStats(group);
+      const balances = {};
       const bList = document.getElementById('balancesList');
       bList.innerHTML = '';
-      Object.entries(balances).forEach(([name, bal]) => {
+      Object.entries(stats).forEach(([name, st]) => {
+        balances[name] = st.balance;
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between';
-        const cls = bal > 0.01 ? 'text-emerald-600 dark:text-emerald-400' : bal < -0.01 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500';
-        row.innerHTML = `<span>${escapeHtml(name)}</span><span class="font-semibold tabular-nums ${cls}">${bal > 0.01 ? '+' : ''}${formatEur(bal)}</span>`;
+        row.className = 'flex items-center justify-between gap-2';
+        const cls = st.balance > 0.01 ? 'text-emerald-600 dark:text-emerald-400' : st.balance < -0.01 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="truncate">${escapeHtml(name)}</div>
+            <div class="text-[10px] text-slate-400 tabular-nums">${t('shareLabel').split(' ')[0]}: ${formatEur(st.share)} · ${t('paidLabel').split(' ')[0]}: ${formatEur(st.paid)}</div>
+          </div>
+          <span class="font-semibold tabular-nums shrink-0 ${cls}">${st.balance > 0.01 ? '+' : ''}${formatEur(st.balance)}</span>
+        `;
         bList.appendChild(row);
       });
 
@@ -987,6 +1211,7 @@
         scheduleCloudPush(); renderAll();
       }));
 
+      renderMemberChart(group);
       renderChart(group);
       safeCreateIcons();
     }
@@ -1023,7 +1248,7 @@
       const box = document.getElementById('expensePaidMultiRows');
       box.innerHTML = '';
       const members = group.members || [];
-      const amount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+      const amount = getEffectiveEurAmount();
       const existingShares = (existing && existing.paidByShares) ? existing.paidByShares : null;
       const checkedPayers = existingShares ? Object.keys(existingShares) : members;
 
@@ -1044,8 +1269,9 @@
 
       const syncEqualPaid = () => {
         if (currentPaidSplitMode !== 'equal') return;
+        const eurAmt = getEffectiveEurAmount();
         const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
-        const share = active.length > 0 ? amount / active.length : 0;
+        const share = active.length > 0 ? eurAmt / active.length : 0;
         document.querySelectorAll('[data-paid-val]').forEach(inp => {
           const name = inp.getAttribute('data-paid-val');
           inp.value = active.includes(name) ? share.toFixed(2) : '0.00';
@@ -1068,7 +1294,7 @@
         return false;
       }
       if (currentPaidSplitMode === 'equal') { msg.textContent = t('paidSumOk'); msg.className = 'text-xs font-medium text-emerald-600'; return true; }
-      const totalAmt = parseFloat(document.getElementById('expenseAmount').value) || 0;
+      const totalAmt = getEffectiveEurAmount();
       const sum = Array.from(document.querySelectorAll('[data-paid-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
       const ok = Math.abs(sum - totalAmt) < 0.05;
       msg.textContent = ok ? t('paidSumOk') : `${t('paidSumMismatch')}${formatEur(sum)})`;
@@ -1109,7 +1335,7 @@
 
     function validateSplit() {
       const msg = document.getElementById('splitValidationMsg');
-      const totalAmt = parseFloat(document.getElementById('expenseAmount').value) || 0;
+      const totalAmt = getEffectiveEurAmount();
       if (currentSplitMode === 'equal') { msg.textContent = ''; return true; }
       const sum = Array.from(document.querySelectorAll('[data-split-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
       if (currentSplitMode === 'percent') {
@@ -1135,8 +1361,15 @@
       document.getElementById('expenseModalTitle').textContent = existing ? t('editExpense') : t('newExpense');
       document.getElementById('expenseId').value = existing ? existing.id : '';
       document.getElementById('expenseTitle').value = existing ? existing.title : '';
-      document.getElementById('expenseAmount').value = existing ? existing.amount : '';
+
+      const cur = (existing && existing.currency) ? existing.currency : 'EUR';
+      document.getElementById('expenseCurrency').value = cur;
+      document.getElementById('expenseFxRate').value = (existing && existing.fxRate) ? existing.fxRate : (DEFAULT_FX_RATES[cur] || 1);
+      document.getElementById('expenseAmount').value = existing
+        ? (cur !== 'EUR' && existing.originalAmount ? existing.originalAmount : existing.amount)
+        : '';
       document.getElementById('expenseDate').value = existing ? existing.date : new Date().toISOString().slice(0, 10);
+      updateFxUI();
 
       const catSel = document.getElementById('expenseCategory');
       catSel.innerHTML = '';
@@ -1180,7 +1413,12 @@
       document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.getAttribute('data-close-modal'))));
       document.getElementById('confirmCancel').addEventListener('click', () => closeModal('confirmModal'));
       document.getElementById('confirmOk').addEventListener('click', () => { const fn = confirmCallback; confirmCallback = null; closeModal('confirmModal'); if (fn) fn(); });
-      document.getElementById('btnThemeToggle').addEventListener('click', () => { const isDark = document.documentElement.classList.toggle('dark'); safeSet(THEME_KEY, isDark ? 'dark' : 'light'); renderChart(getActiveGroup()); });
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        safeSet(THEME_KEY, isDark ? 'dark' : 'light');
+        renderMemberChart(getActiveGroup());
+        renderChart(getActiveGroup());
+      });
       document.getElementById('btnLangToggle').addEventListener('click', () => { currentLang = currentLang === 'de' ? 'en' : 'de'; safeSet(LANG_KEY, currentLang); applyLanguage(); });
       document.getElementById('groupSelect').addEventListener('change', e => { appData.activeGroupId = e.target.value; scheduleCloudPush(); renderAll(); });
       document.getElementById('btnNewGroup').addEventListener('click', () => { document.getElementById('newGroupName').value = ''; document.getElementById('newGroupMembers').value = ''; document.getElementById('groupModal').classList.remove('hidden'); });
@@ -1207,23 +1445,31 @@
         document.getElementById('memberNamesInput').value.split(',').map(s => s.trim()).filter(Boolean).forEach(n => { if (!group.members.includes(n)) group.members.push(n); });
         scheduleCloudPush(); renderAll(); closeModal('memberModal');
       });
-      document.getElementById('btnAddExpense').addEventListener('click', () => openExpenseModal(null));
       document.getElementById('btnAddExpenseSecondary').addEventListener('click', () => openExpenseModal(null));
       document.getElementById('btnShareSettlement').addEventListener('click', shareSettlement);
       document.getElementById('btnShareSummarySecondary').addEventListener('click', shareSettlement);
 
-      document.getElementById('expenseAmount').addEventListener('input', () => {
+      const syncAllAmountDependent = () => {
+        updateFxUI();
         validateSplit();
         if (currentPaidMode === 'multi' && currentPaidSplitMode === 'equal') {
-          const amount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+          const eurAmt = getEffectiveEurAmount();
           const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
-          const share = active.length > 0 ? amount / active.length : 0;
+          const share = active.length > 0 ? eurAmt / active.length : 0;
           document.querySelectorAll('[data-paid-val]').forEach(inp => {
             inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00';
           });
         }
         validatePaidShares();
+      };
+
+      document.getElementById('expenseAmount').addEventListener('input', syncAllAmountDependent);
+      document.getElementById('expenseCurrency').addEventListener('change', () => {
+        const cur = document.getElementById('expenseCurrency').value || 'EUR';
+        document.getElementById('expenseFxRate').value = DEFAULT_FX_RATES[cur] || 1;
+        syncAllAmountDependent();
       });
+      document.getElementById('expenseFxRate').addEventListener('input', syncAllAmountDependent);
 
       document.getElementById('paidModeSingle').addEventListener('click', () => { currentPaidMode = 'single'; updatePaidModeUI(); });
       document.getElementById('paidModeMulti').addEventListener('click', () => { currentPaidMode = 'multi'; updatePaidModeUI(); renderPaidMultiRows(null); });
@@ -1237,7 +1483,10 @@
         const group = getActiveGroup();
         const id = document.getElementById('expenseId').value;
         const title = document.getElementById('expenseTitle').value.trim();
-        const amount = parseFloat(document.getElementById('expenseAmount').value);
+        const currency = document.getElementById('expenseCurrency').value || 'EUR';
+        const originalAmount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+        const fxRate = currency === 'EUR' ? 1 : (parseFloat(document.getElementById('expenseFxRate').value) || 1);
+        const amount = getEffectiveEurAmount();
         const date = document.getElementById('expenseDate').value;
         const category = document.getElementById('expenseCategory').value;
 
@@ -1260,7 +1509,12 @@
         if (currentSplitMode === 'equal' && splitBetween.length === 0) return;
         const splitValues = {};
         if (currentSplitMode !== 'equal') document.querySelectorAll('[data-split-val]').forEach(inp => { splitValues[inp.getAttribute('data-split-val')] = parseFloat(inp.value) || 0; });
-        const payload = { id: id || ('exp_' + Date.now()), title, amount, date, category, paidBy, paidByShares, splitMode: currentSplitMode, splitBetween, splitValues };
+        const payload = {
+          id: id || ('exp_' + Date.now()),
+          title, amount, currency, originalAmount, fxRate,
+          date, category, paidBy, paidByShares,
+          splitMode: currentSplitMode, splitBetween, splitValues
+        };
         if (id) { const idx = group.expenses.findIndex(x => x.id === id); if (idx >= 0) group.expenses[idx] = payload; }
         else group.expenses.push(payload);
         scheduleCloudPush(); renderAll(); closeModal('expenseModal');
