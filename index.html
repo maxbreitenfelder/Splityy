@@ -112,7 +112,7 @@
     <div id="sharedModeBanner" class="hidden rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/90 dark:bg-indigo-950/50 px-4 py-2.5 text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400"></i>
-        <span id="sharedModeText">Geteilte Reise – du siehst ausschließlich diese Gruppe.</span>
+        <span id="sharedModeText">Geteilte Reise zum Schlüsselbund hinzugefügt – du kannst wechseln und neue Gruppen anlegen.</span>
       </div>
       <span id="sharedPinBadge" class="hidden px-2 py-0.5 rounded-full bg-indigo-200/80 dark:bg-indigo-900 text-[10px] font-semibold">PIN-geschützt</span>
     </div>
@@ -446,7 +446,7 @@
 
       <div id="cloudDefaultBanner" class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
         <i data-lucide="shield-check" class="w-4 h-4 mt-0.5 shrink-0"></i>
-        <span>Sicherheitsmodus aktiv: Es werden nur Reisen über ihren persönlichen Share-Link geladen.</span>
+        <span>Sicherheitsmodus aktiv: Fremde Gruppen werden nie automatisch gelistet; nur Gruppen mit Link/Schlüsselbund werden synchronisiert.</span>
       </div>
 
       <div class="space-y-3">
@@ -502,8 +502,9 @@
   </div>
 
   <script>
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbyJB2wH1e1H2Y9vuEpReEjVQSOCit6a02VmnLOIc4xoj2jyQnyIaNG_MPWS-8QKH5B7/exec';
+    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzsGYyYUemw0jylrdhhTdKx8wicccM3c09KHLcxj7u9mPI4q9IDgtLlNp4XrucS-8g/exec';
     const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
+    const KEYRING_KEY = 'splitly_keyring_v5';
     const THEME_KEY = 'splitly_theme_v5';
     const LANG_KEY = 'splitly_lang_v5';
 
@@ -577,7 +578,7 @@
         emptyExpenses: 'Keine Ausgaben vorhanden. Erstelle eine neue Reise oder öffne einen geteilten Link.',
         paidByShort: 'Bezahlt von', notSyncing: 'Privat / Lokal', synced: 'Synchronisiert',
         syncing: 'Synchronisiert…', saved: 'Gespeichert', offline: 'Offline / Fehler',
-        idleDetail: 'Kein Gruppen-Link aktiv – erstelle eine neue Reise oder öffne einen geteilten Link.',
+        idleDetail: 'Gespeicherte Links im Schlüsselbund werden verwendet – erstelle eine neue Reise oder öffne einen geteilten Link.',
         syncedDetail: 'Status: Synchronisiert mit Google Sheets',
         loadingTitle: 'Verbinde mit Cloud…',
         loadingSub: 'Die geteilte Reise wird aus Google Sheets geladen. Das dauert meist nur einen Moment.',
@@ -585,7 +586,7 @@
         cloudNotActiveDesc: 'Ohne Verbindung zum Google Sheet werden keine gemeinsamen Daten geladen oder gespeichert.',
         checkCloudSync: 'Cloud-Sync prüfen', confirmDeleteExp: 'Diese Ausgabe wirklich löschen?',
         confirmDeleteGroup: 'Aktuelle Gruppe wirklich löschen?',
-        confirmClearAll: 'Aktuelle Ansicht wirklich leeren und neu starten?',
+        confirmClearAll: 'Alle Gruppen im Schlüsselbund und die aktuelle Ansicht leeren?',
         selectOnePayer: 'Mindestens eine zahlende Person wählen.',
         paidSumMismatch: 'Gezahlte Summe muss dem EUR-Betrag entsprechen (aktuell: ',
         paidSumOk: 'Gezahlte Beträge passen ✓', sumMustBe100: 'Summe muss 100 % ergeben (aktuell: ',
@@ -617,7 +618,7 @@
         emptyExpenses: 'No expenses yet. Create a new trip or open a shared link.',
         paidByShort: 'Paid by', notSyncing: 'Private / Local', synced: 'Synced',
         syncing: 'Syncing…', saved: 'Saved', offline: 'Offline / Error',
-        idleDetail: 'No group link active – create a new trip or open a shared link.',
+        idleDetail: 'Using saved group links from your keyring – create a new trip or open a shared link.',
         syncedDetail: 'Status: Synced with Google Sheets',
         loadingTitle: 'Connecting to cloud…',
         loadingSub: 'Loading the shared trip from Google Sheets. This usually takes just a moment.',
@@ -625,7 +626,7 @@
         cloudNotActiveDesc: 'Without a Google Sheet connection, shared data cannot be loaded or saved.',
         checkCloudSync: 'Check cloud sync', confirmDeleteExp: 'Delete this expense?',
         confirmDeleteGroup: 'Delete the current group?',
-        confirmClearAll: 'Clear the current view and start fresh?',
+        confirmClearAll: 'Clear all saved keyring groups and start fresh?',
         selectOnePayer: 'Select at least one payer.',
         paidSumMismatch: 'Paid total must equal EUR amount (currently: ',
         paidSumOk: 'Paid shares match ✓', sumMustBe100: 'Total must equal 100% (currently: ',
@@ -639,6 +640,7 @@
     let currentSyncState = 'idle';
     let lastSyncDetail = '';
     let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], shareToken: '' }] };
+    let keyring = {}; // { [groupId]: { token, pin, name } }
     let cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
     let sharedContext = null;
     let syncTimer = null;
@@ -656,6 +658,24 @@
     function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
     function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
 
+    function loadKeyring() {
+      const raw = safeGet(KEYRING_KEY);
+      if (!raw) return {};
+      try { const parsed = JSON.parse(raw); return (parsed && typeof parsed === 'object') ? parsed : {}; } catch (e) { return {}; }
+    }
+
+    function saveKeyringEntry(groupId, entry) {
+      if (!groupId) return;
+      keyring[groupId] = Object.assign({}, keyring[groupId] || {}, entry);
+      safeSet(KEYRING_KEY, JSON.stringify(keyring));
+    }
+
+    function removeKeyringEntry(groupId) {
+      if (!groupId || !keyring[groupId]) return;
+      delete keyring[groupId];
+      safeSet(KEYRING_KEY, JSON.stringify(keyring));
+    }
+
     function generateToken() {
       const arr = new Uint8Array(12);
       if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
@@ -664,7 +684,11 @@
     }
 
     function ensureGroupToken(group) {
+      if (!group.shareToken && keyring[group.id] && keyring[group.id].token) {
+        group.shareToken = keyring[group.id].token;
+      }
       if (!group.shareToken) group.shareToken = generateToken();
+      saveKeyringEntry(group.id, { token: group.shareToken, name: group.name });
       return group.shareToken;
     }
 
@@ -714,20 +738,13 @@
     function updateSharedModeUI() {
       const banner = document.getElementById('sharedModeBanner');
       const pinBadge = document.getElementById('sharedPinBadge');
-      const btnNew = document.getElementById('btnNewGroup');
-      const btnDel = document.getElementById('btnDeleteGroup');
-      const btnClear = document.getElementById('btnClearAll');
+      const active = getActiveGroup();
+      const hasPin = Boolean((sharedContext && sharedContext.groupId === active.id && sharedContext.hasPin) || active.hasPin);
       if (sharedContext) {
         banner.classList.remove('hidden');
-        pinBadge.classList.toggle('hidden', !sharedContext.hasPin);
-        btnNew.classList.add('hidden');
-        btnDel.classList.add('hidden');
-        btnClear.classList.add('hidden');
+        pinBadge.classList.toggle('hidden', !hasPin);
       } else {
         banner.classList.add('hidden');
-        btnNew.classList.remove('hidden');
-        btnDel.classList.remove('hidden');
-        btnClear.classList.remove('hidden');
       }
       safeCreateIcons();
     }
@@ -767,6 +784,13 @@
       return appData.groups.find(g => g.id === appData.activeGroupId) || appData.groups[0];
     }
 
+    function upsertGroupIntoList(group) {
+      if (!group || !group.id) return;
+      const idx = appData.groups.findIndex(g => g.id === group.id);
+      if (idx >= 0) appData.groups[idx] = group;
+      else appData.groups.push(group);
+    }
+
     function setSyncStatus(state, message) {
       currentSyncState = state;
       if (message) lastSyncDetail = message;
@@ -804,10 +828,17 @@
       syncTimer = setTimeout(() => pushActiveGroupToCloud(), 400);
     }
 
-    // Sicherheitsfix: Ohne Share-Link werden KEINE Gruppen aus der Cloud geladen
+    function getGroupPin(groupId) {
+      if (sharedContext && sharedContext.groupId === groupId && sharedContext.pin) return sharedContext.pin;
+      return (keyring[groupId] && keyring[groupId].pin) ? keyring[groupId].pin : '';
+    }
+
     async function pullFromCloud(isInitial) {
-      if (sharedContext) {
-        return pullSharedGroup(sharedContext.groupId, sharedContext.token, sharedContext.pin || '', isInitial);
+      const active = getActiveGroup();
+      const entry = keyring[active.id];
+      const token = active.shareToken || (entry && entry.token) || '';
+      if (token) {
+        return pullSharedGroup(active.id, token, getGroupPin(active.id), isInitial);
       }
       setLoadingState(false);
       setSyncStatus('idle', t('idleDetail'));
@@ -831,8 +862,11 @@
 
         if (data && data.ok && data.group) {
           sharedContext = { groupId, token, pin, hasPin: Boolean(data.hasPin) };
-          appData.groups = [data.group];
+          data.group.shareToken = token;
+          data.group.hasPin = Boolean(data.hasPin);
+          upsertGroupIntoList(data.group);
           appData.activeGroupId = data.group.id;
+          saveKeyringEntry(groupId, { token, pin, name: data.group.name });
           closeModal('pinPromptModal');
           updateSharedModeUI();
           renderAll();
@@ -840,6 +874,7 @@
           setSyncStatus('synced', t('syncedDetail'));
         } else if (data && data.error === 'PIN_REQUIRED_OR_INVALID') {
           setLoadingState(false);
+          sharedContext = { groupId, token, pin: '', hasPin: true };
           document.getElementById('pinPromptTitle').textContent = data.name ? `PIN für „${data.name}“` : 'PIN erforderlich';
           document.getElementById('pinPromptError').classList.toggle('hidden', !pin);
           document.getElementById('pinPromptModal').classList.remove('hidden');
@@ -863,10 +898,11 @@
       if (!cloudConfig.url) { setCloudAccessAlert(true); return false; }
       setSyncStatus('syncing', t('syncing'));
       try {
+        const pin = getGroupPin(group.id);
         const payload = {
           action: 'saveGroup',
           token,
-          pin: (sharedContext && sharedContext.pin) ? sharedContext.pin : '',
+          pin,
           group
         };
         if (opts.updatePin) {
@@ -881,6 +917,14 @@
         const data = await res.json().catch(() => ({ ok: res.ok }));
         if (!res.ok || data.ok === false) throw new Error(data.error || 'SAVE_FAILED');
         if (typeof data.hasPin === 'boolean') group.hasPin = data.hasPin;
+        if (opts.updatePin) {
+          saveKeyringEntry(group.id, { token, pin: opts.newPin || '', name: group.name });
+          if (sharedContext && sharedContext.groupId === group.id) {
+            sharedContext.pin = opts.newPin || '';
+            sharedContext.hasPin = Boolean(opts.newPin);
+          }
+        }
+        updateSharedModeUI();
         setCloudAccessAlert(false);
         setSyncStatus('saved', (currentLang === 'en' ? 'Saved at ' : 'Gespeichert um ') + new Date().toLocaleTimeString());
         return true;
@@ -897,7 +941,7 @@
         await fetch(cloudConfig.url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'deleteGroup', groupId: group.id, token: group.shareToken || '' })
+          body: JSON.stringify({ action: 'deleteGroup', groupId: group.id, token: group.shareToken || (keyring[group.id] && keyring[group.id].token) || '' })
         });
       } catch (e) {}
     }
@@ -1080,7 +1124,8 @@
       sel.innerHTML = '';
       appData.groups.forEach(g => {
         const o = document.createElement('option');
-        o.value = g.id; o.textContent = g.name;
+        o.value = g.id;
+        o.textContent = keyring[g.id] ? `🔗 ${g.name}` : g.name;
         if (g.id === group.id) o.selected = true;
         sel.appendChild(o);
       });
@@ -1208,7 +1253,7 @@
       const group = getActiveGroup();
       document.getElementById('shareGroupModalTitle').textContent = `„${group.name}“ teilen`;
       document.getElementById('shareLinkOutput').value = buildGroupShareUrl(group);
-      document.getElementById('sharePinInput').value = '';
+      document.getElementById('sharePinInput').value = getGroupPin(group.id);
       document.getElementById('sharePinStatus').textContent = group.hasPin ? 'Aktuell: PIN-Schutz aktiv 🔒 (leer speichern = PIN entfernen)' : 'Aktuell: kein PIN gesetzt (jeder mit Link hat Zugriff auf diese Reise).';
       document.getElementById('shareGroupModal').classList.remove('hidden');
       safeCreateIcons();
@@ -1390,7 +1435,20 @@
         renderMemberChart(getActiveGroup()); renderChart(getActiveGroup());
       });
       document.getElementById('btnLangToggle').addEventListener('click', () => { currentLang = currentLang === 'de' ? 'en' : 'de'; safeSet(LANG_KEY, currentLang); applyLanguage(); });
-      document.getElementById('groupSelect').addEventListener('change', e => { appData.activeGroupId = e.target.value; renderAll(); });
+      document.getElementById('groupSelect').addEventListener('change', e => {
+        appData.activeGroupId = e.target.value;
+        const g = getActiveGroup();
+        const entry = keyring[g.id];
+        if (entry && entry.token) {
+          sharedContext = { groupId: g.id, token: entry.token, pin: entry.pin || '', hasPin: Boolean(g.hasPin) };
+          updateSharedModeUI();
+          pullSharedGroup(g.id, entry.token, entry.pin || '', false);
+        } else {
+          sharedContext = null;
+          updateSharedModeUI();
+          renderAll();
+        }
+      });
 
       document.getElementById('btnShareGroupLink').addEventListener('click', openShareGroupModal);
       document.getElementById('btnSavePin').addEventListener('click', async () => {
@@ -1413,7 +1471,7 @@
       document.getElementById('pinPromptForm').addEventListener('submit', async e => {
         e.preventDefault();
         const pin = document.getElementById('pinPromptInput').value.trim();
-        const p = getUrlShareParams();
+        const p = getUrlShareParams() || (sharedContext ? { groupId: sharedContext.groupId, token: sharedContext.token } : null);
         if (p) await pullSharedGroup(p.groupId, p.token, pin, true);
       });
 
@@ -1430,8 +1488,12 @@
         const newPin = document.getElementById('newGroupPin').value.trim();
         if (!name) return;
         const id = 'grp_' + Date.now();
-        appData.groups.push({ id, name, members: [...new Set(members)], expenses: [], shareToken: generateToken(), hasPin: Boolean(newPin) });
+        const token = generateToken();
+        appData.groups.push({ id, name, members: [...new Set(members)], expenses: [], shareToken: token, hasPin: Boolean(newPin) });
         appData.activeGroupId = id;
+        saveKeyringEntry(id, { token, pin: newPin, name });
+        sharedContext = { groupId: id, token, pin: newPin, hasPin: Boolean(newPin) };
+        updateSharedModeUI();
         renderAll(); closeModal('groupModal');
         await pushActiveGroupToCloud({ updatePin: true, newPin });
       });
@@ -1439,8 +1501,13 @@
       document.getElementById('btnDeleteGroup').addEventListener('click', () => openConfirm(t('confirmDeleteGroup'), async () => {
         const g = getActiveGroup();
         await deleteGroupInCloud(g);
+        removeKeyringEntry(g.id);
         appData.groups = appData.groups.filter(x => x.id !== g.id);
         appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
+        const next = getActiveGroup();
+        const nextEntry = keyring[next.id];
+        sharedContext = nextEntry ? { groupId: next.id, token: nextEntry.token, pin: nextEntry.pin || '', hasPin: Boolean(next.hasPin) } : null;
+        updateSharedModeUI();
         renderAll();
       }));
 
@@ -1517,8 +1584,12 @@
       });
 
       document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), async () => {
+        keyring = {};
+        safeSet(KEYRING_KEY, '{}');
+        sharedContext = null;
         const id = 'grp_' + Date.now();
         appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() }] };
+        updateSharedModeUI();
         renderAll();
       }));
 
@@ -1542,14 +1613,28 @@
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' }));
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ appData, keyring }, null, 2)], { type: 'application/json' }));
         a.download = 'splitly-backup-' + new Date().toISOString().slice(0, 10) + '.json';
         a.click();
       });
       document.getElementById('importJsonInput').addEventListener('change', e => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
-        r.onload = () => { try { const p = JSON.parse(r.result); if (p && Array.isArray(p.groups)) { appData = p; renderAll(); } } catch (err) {} };
+        r.onload = () => {
+          try {
+            const p = JSON.parse(r.result);
+            if (p && p.appData && Array.isArray(p.appData.groups)) {
+              appData = p.appData;
+              if (p.keyring && typeof p.keyring === 'object') {
+                keyring = Object.assign({}, keyring, p.keyring);
+                safeSet(KEYRING_KEY, JSON.stringify(keyring));
+              }
+              renderAll();
+            } else if (p && Array.isArray(p.groups)) {
+              appData = p; renderAll();
+            }
+          } catch (err) {}
+        };
         r.readAsText(f); e.target.value = '';
       });
     }
@@ -1562,18 +1647,50 @@
       if (savedCfg) {
         try { const p = JSON.parse(savedCfg); cloudConfig = { url: (p.url && p.url.trim()) ? p.url.trim() : DEFAULT_CLOUD_URL, autoSync: typeof p.autoSync === 'boolean' ? p.autoSync : true }; } catch (e) {}
       }
+      keyring = loadKeyring();
+      const ringEntries = Object.entries(keyring);
+      if (ringEntries.length > 0) {
+        appData.groups = ringEntries.map(([id, entry]) => ({
+          id,
+          name: entry.name || id,
+          members: [],
+          expenses: [],
+          shareToken: entry.token || ''
+        }));
+        appData.activeGroupId = ringEntries[0][0];
+      }
+
       wireEvents();
       applyLanguage();
 
       const shareParams = getUrlShareParams();
       if (shareParams) {
-        sharedContext = { groupId: shareParams.groupId, token: shareParams.token, pin: '', hasPin: false };
+        const existingEntry = keyring[shareParams.groupId];
+        const initialPin = (existingEntry && existingEntry.token === shareParams.token) ? (existingEntry.pin || '') : '';
+        sharedContext = { groupId: shareParams.groupId, token: shareParams.token, pin: initialPin, hasPin: false };
+        upsertGroupIntoList({
+          id: shareParams.groupId,
+          name: (existingEntry && existingEntry.name) || 'Geteilte Reise',
+          members: [],
+          expenses: [],
+          shareToken: shareParams.token
+        });
+        appData.activeGroupId = shareParams.groupId;
         updateSharedModeUI();
-        pullSharedGroup(shareParams.groupId, shareParams.token, '', true);
+        renderAll();
+        pullSharedGroup(shareParams.groupId, shareParams.token, initialPin, true);
       } else {
-        setLoadingState(false);
-        setSyncStatus('idle', t('idleDetail'));
-        setCloudAccessAlert(false);
+        const active = getActiveGroup();
+        const entry = keyring[active.id];
+        if (entry && entry.token) {
+          sharedContext = { groupId: active.id, token: entry.token, pin: entry.pin || '', hasPin: false };
+          updateSharedModeUI();
+          pullSharedGroup(active.id, entry.token, entry.pin || '', true);
+        } else {
+          setLoadingState(false);
+          setSyncStatus('idle', t('idleDetail'));
+          setCloudAccessAlert(false);
+        }
       }
     }
 
