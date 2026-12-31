@@ -52,7 +52,7 @@
       </div>
       <div id="cloudLoadingTitle" class="font-semibold text-base">Verbinde mit Cloud…</div>
       <p id="cloudLoadingSub" class="text-xs text-slate-500 dark:text-slate-400">
-        Letzte Daten werden aus Google Sheets geladen. Das dauert meist nur einen Moment.
+        Die geteilte Reise wird aus Google Sheets geladen. Das dauert meist nur einen Moment.
       </p>
       <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
         <div class="h-full w-2/3 rounded-full bg-brand-600 animate-pulse"></div>
@@ -91,7 +91,7 @@
       <div class="flex items-center gap-2 flex-wrap">
         <button id="btnOpenCloud" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <i id="headerSyncIcon" data-lucide="cloud-off" class="w-3.5 h-3.5 text-slate-400"></i>
-          <span id="headerSyncText">Nicht synchronisiert</span>
+          <span id="headerSyncText">Privat / Lokal</span>
         </button>
 
         <button id="btnLangToggle" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -445,8 +445,8 @@
       </div>
 
       <div id="cloudDefaultBanner" class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 p-3 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
-        <i data-lucide="check-circle-2" class="w-4 h-4 mt-0.5 shrink-0"></i>
-        <span data-i18n="defaultUrlActive">Standard-Cloud-Adresse ist fest hinterlegt & aktiv. Daten werden beim Start automatisch aus dem Sheet geladen.</span>
+        <i data-lucide="shield-check" class="w-4 h-4 mt-0.5 shrink-0"></i>
+        <span>Sicherheitsmodus aktiv: Es werden nur Reisen über ihren persönlichen Share-Link geladen.</span>
       </div>
 
       <div class="space-y-3">
@@ -457,7 +457,7 @@
 
         <label class="flex items-center gap-2 text-sm cursor-pointer">
           <input id="cloudAutoSyncCheckbox" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
-          <span data-i18n="autoSyncLabel">Auto-Sync aktiv (beim Öffnen laden & bei Änderungen speichern)</span>
+          <span data-i18n="autoSyncLabel">Auto-Sync aktiv (Änderungen der aktuellen Reise automatisch speichern)</span>
         </label>
 
         <div id="cloudStatusDetail" class="text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-2"></div>
@@ -503,9 +503,9 @@
 
   <script>
     const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzsGYyYUemw0jylrdhhTdKx8wicccM3c09KHLcxj7u9mPI4q9IDgtLlNp4XrucS-8g/exec';
-    const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v4';
-    const THEME_KEY = 'splitly_theme_v4';
-    const LANG_KEY = 'splitly_lang_v4';
+    const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
+    const THEME_KEY = 'splitly_theme_v5';
+    const LANG_KEY = 'splitly_lang_v5';
 
     const CATEGORIES = ['accommodation', 'food', 'transport', 'activities', 'shopping', 'settlement', 'other'];
     const CAT_EMOJI = {
@@ -572,20 +572,20 @@
         confirm: 'Bestätigen', addMembersTitle: 'Teilnehmer hinzufügen',
         addMembersHint: 'Namen (mit Komma trennen für mehrere Personen)', newGroupTitle: 'Neue Gruppe erstellen',
         groupName: 'Gruppenname',
-        defaultUrlActive: 'Standard-Cloud-Adresse ist fest hinterlegt & aktiv. Daten werden beim Start automatisch aus dem Sheet geladen.',
-        autoSyncLabel: 'Auto-Sync aktiv (beim Öffnen laden & bei Änderungen speichern)',
+        autoSyncLabel: 'Auto-Sync aktiv (Änderungen der aktuellen Reise automatisch speichern)',
         pullNow: 'Aus Cloud laden', pushNow: 'In Cloud speichern', resetUrl: 'Standard-URL',
-        emptyExpenses: 'Keine Ausgaben vorhanden. Warte auf Cloud-Daten oder füge eine neue Ausgabe hinzu.',
-        paidByShort: 'Bezahlt von', notSyncing: 'Nicht synchronisiert', synced: 'Synchronisiert',
+        emptyExpenses: 'Keine Ausgaben vorhanden. Erstelle eine neue Reise oder öffne einen geteilten Link.',
+        paidByShort: 'Bezahlt von', notSyncing: 'Privat / Lokal', synced: 'Synchronisiert',
         syncing: 'Synchronisiert…', saved: 'Gespeichert', offline: 'Offline / Fehler',
-        idleDetail: 'Status: Nicht synchronisiert / Bereit', syncedDetail: 'Status: Synchronisiert mit Google Sheets',
+        idleDetail: 'Kein Gruppen-Link aktiv – erstelle eine neue Reise oder öffne einen geteilten Link.',
+        syncedDetail: 'Status: Synchronisiert mit Google Sheets',
         loadingTitle: 'Verbinde mit Cloud…',
-        loadingSub: 'Letzte Daten werden aus Google Sheets geladen. Das dauert meist nur einen Moment.',
+        loadingSub: 'Die geteilte Reise wird aus Google Sheets geladen. Das dauert meist nur einen Moment.',
         cloudNotActiveTitle: 'Cloud-Zugang noch nicht aktiv',
         cloudNotActiveDesc: 'Ohne Verbindung zum Google Sheet werden keine gemeinsamen Daten geladen oder gespeichert.',
         checkCloudSync: 'Cloud-Sync prüfen', confirmDeleteExp: 'Diese Ausgabe wirklich löschen?',
         confirmDeleteGroup: 'Aktuelle Gruppe wirklich löschen?',
-        confirmClearAll: 'Wirklich ALLE Daten in der Ansicht (und bei Auto-Sync in der Cloud) leeren?',
+        confirmClearAll: 'Aktuelle Ansicht wirklich leeren und neu starten?',
         selectOnePayer: 'Mindestens eine zahlende Person wählen.',
         paidSumMismatch: 'Gezahlte Summe muss dem EUR-Betrag entsprechen (aktuell: ',
         paidSumOk: 'Gezahlte Beträge passen ✓', sumMustBe100: 'Summe muss 100 % ergeben (aktuell: ',
@@ -612,20 +612,20 @@
         confirm: 'Confirm', addMembersTitle: 'Add Participants',
         addMembersHint: 'Names (comma-separated for multiple people)', newGroupTitle: 'Create New Group',
         groupName: 'Group name',
-        defaultUrlActive: 'Default cloud URL is preconfigured & active. Data loads automatically from the sheet on startup.',
-        autoSyncLabel: 'Auto-sync enabled (load on start & save on changes)',
+        autoSyncLabel: 'Auto-sync enabled (save changes of current trip automatically)',
         pullNow: 'Load from cloud', pushNow: 'Save to cloud', resetUrl: 'Default URL',
-        emptyExpenses: 'No expenses yet. Waiting for cloud data or add a new expense.',
-        paidByShort: 'Paid by', notSyncing: 'Not syncing', synced: 'Synced',
+        emptyExpenses: 'No expenses yet. Create a new trip or open a shared link.',
+        paidByShort: 'Paid by', notSyncing: 'Private / Local', synced: 'Synced',
         syncing: 'Syncing…', saved: 'Saved', offline: 'Offline / Error',
-        idleDetail: 'Status: Not syncing / Idle', syncedDetail: 'Status: Synced with Google Sheets',
+        idleDetail: 'No group link active – create a new trip or open a shared link.',
+        syncedDetail: 'Status: Synced with Google Sheets',
         loadingTitle: 'Connecting to cloud…',
-        loadingSub: 'Loading latest data from Google Sheets. This usually takes just a moment.',
+        loadingSub: 'Loading the shared trip from Google Sheets. This usually takes just a moment.',
         cloudNotActiveTitle: 'Cloud access not active yet',
         cloudNotActiveDesc: 'Without a Google Sheet connection, shared data cannot be loaded or saved.',
         checkCloudSync: 'Check cloud sync', confirmDeleteExp: 'Delete this expense?',
         confirmDeleteGroup: 'Delete the current group?',
-        confirmClearAll: 'Clear ALL data (and overwrite cloud if auto-sync is on)?',
+        confirmClearAll: 'Clear the current view and start fresh?',
         selectOnePayer: 'Select at least one payer.',
         paidSumMismatch: 'Paid total must equal EUR amount (currently: ',
         paidSumOk: 'Paid shares match ✓', sumMustBe100: 'Total must equal 100% (currently: ',
@@ -798,43 +798,21 @@
     }
 
     function scheduleCloudPush() {
-      if (!cloudConfig.autoSync || !cloudConfig.url) { setCloudAccessAlert(true); return; }
+      if (!cloudConfig.autoSync || !cloudConfig.url) return;
       if (syncTimer) clearTimeout(syncTimer);
       setSyncStatus('syncing', t('syncing'));
       syncTimer = setTimeout(() => pushActiveGroupToCloud(), 400);
     }
 
+    // Sicherheitsfix: Ohne Share-Link werden KEINE Gruppen aus der Cloud geladen
     async function pullFromCloud(isInitial) {
       if (sharedContext) {
         return pullSharedGroup(sharedContext.groupId, sharedContext.token, sharedContext.pin || '', isInitial);
       }
-      if (!cloudConfig.url) { setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(true); return; }
-      if (isInitial) setLoadingState(true);
-      setSyncStatus('syncing', t('syncing'));
-      try {
-        const sep = cloudConfig.url.includes('?') ? '&' : '?';
-        const res = await fetch(cloudConfig.url + sep + 't=' + Date.now(), { method: 'GET', cache: 'no-store' });
-        const raw = await res.text();
-        const data = raw ? JSON.parse(raw) : null;
-        if (data && Array.isArray(data.groups) && data.groups.length > 0) {
-          appData.groups = data.groups.map(g => {
-            if (!g.shareToken) g.shareToken = generateToken();
-            return g;
-          });
-          if (!appData.groups.some(g => g.id === appData.activeGroupId)) appData.activeGroupId = appData.groups[0].id;
-          renderAll();
-          setCloudAccessAlert(false);
-          setSyncStatus('synced', (currentLang === 'en' ? 'Synced at ' : 'Synchronisiert um ') + new Date().toLocaleTimeString());
-        } else {
-          setCloudAccessAlert(false);
-          setSyncStatus('idle', currentLang === 'en' ? 'Cloud sheet is empty.' : 'Cloud-Sheet ist noch leer.');
-        }
-      } catch (e) {
-        setSyncStatus('error', currentLang === 'en' ? 'Cloud load failed.' : 'Cloud-Abruf fehlgeschlagen.');
-        setCloudAccessAlert(true);
-      } finally {
-        setLoadingState(false);
-      }
+      setLoadingState(false);
+      setSyncStatus('idle', t('idleDetail'));
+      setCloudAccessAlert(false);
+      renderAll();
     }
 
     async function pullSharedGroup(groupId, token, pin = '', isInitial = false) {
@@ -922,24 +900,6 @@
           body: JSON.stringify({ action: 'deleteGroup', groupId: group.id, token: group.shareToken || '' })
         });
       } catch (e) {}
-    }
-
-    async function pushAllToCloud() {
-      if (sharedContext) return pushActiveGroupToCloud();
-      if (!cloudConfig.url) { setCloudAccessAlert(true); return; }
-      setSyncStatus('syncing', t('syncing'));
-      try {
-        const res = await fetch(cloudConfig.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveAll', activeGroupId: appData.activeGroupId, groups: appData.groups })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        setCloudAccessAlert(false);
-        setSyncStatus('saved', t('saved'));
-      } catch (e) {
-        setSyncStatus('error', t('offline'));
-      }
     }
 
     function applyLanguage() {
@@ -1415,7 +1375,6 @@
     function openCloudModal() {
       document.getElementById('cloudUrlInput').value = cloudConfig.url;
       document.getElementById('cloudAutoSyncCheckbox').checked = cloudConfig.autoSync;
-      document.getElementById('cloudDefaultBanner').classList.toggle('hidden', cloudConfig.url !== DEFAULT_CLOUD_URL);
       document.getElementById('cloudModal').classList.remove('hidden');
       safeCreateIcons();
     }
@@ -1560,7 +1519,7 @@
       document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), async () => {
         const id = 'grp_' + Date.now();
         appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() }] };
-        await pushAllToCloud(); renderAll();
+        renderAll();
       }));
 
       document.getElementById('btnOpenCloud').addEventListener('click', openCloudModal);
@@ -1568,7 +1527,6 @@
       document.getElementById('cloudUrlInput').addEventListener('change', e => {
         cloudConfig.url = e.target.value.trim() || DEFAULT_CLOUD_URL;
         safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
-        document.getElementById('cloudDefaultBanner').classList.toggle('hidden', cloudConfig.url !== DEFAULT_CLOUD_URL);
       });
       document.getElementById('cloudAutoSyncCheckbox').addEventListener('change', e => {
         cloudConfig.autoSync = e.target.checked;
@@ -1591,7 +1549,7 @@
       document.getElementById('importJsonInput').addEventListener('change', e => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
-        r.onload = () => { try { const p = JSON.parse(r.result); if (p && Array.isArray(p.groups)) { appData = p; pushAllToCloud(); renderAll(); } } catch (err) {} };
+        r.onload = () => { try { const p = JSON.parse(r.result); if (p && Array.isArray(p.groups)) { appData = p; renderAll(); } } catch (err) {} };
         r.readAsText(f); e.target.value = '';
       });
     }
@@ -1612,10 +1570,10 @@
         sharedContext = { groupId: shareParams.groupId, token: shareParams.token, pin: '', hasPin: false };
         updateSharedModeUI();
         pullSharedGroup(shareParams.groupId, shareParams.token, '', true);
-      } else if (cloudConfig.autoSync && cloudConfig.url) {
-        pullFromCloud(true);
       } else {
-        setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(true);
+        setLoadingState(false);
+        setSyncStatus('idle', t('idleDetail'));
+        setCloudAccessAlert(false);
       }
     }
 
