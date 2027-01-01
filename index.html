@@ -93,8 +93,8 @@
             <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </button>
           <button id="btnLeaveGroup" type="button" title="Aus Gruppe austreten" class="px-2.5 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold inline-flex items-center gap-1 transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Austreten</span>
+            <i id="leaveGroupIcon" data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span id="leaveGroupLabel" class="hidden sm:inline">Austreten</span>
           </button>
           <button id="btnDeleteGroup" type="button" title="Gruppe löschen" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -530,8 +530,9 @@
           </button>
         </div>
         <button id="btnAdminExit" type="button"
-          class="hidden w-full px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50">
-          Admin-Modus verlassen (geladene Gruppen entfernen)
+          class="hidden w-full px-3.5 py-2.5 rounded-xl text-xs font-bold border-2 border-amber-500/80 bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-100 inline-flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Admin-Modus verlassen (geladene Gruppen entfernen)</span>
         </button>
       </div>
 
@@ -785,6 +786,32 @@
       if (memberName) meByGroup[groupId] = memberName;
       else delete meByGroup[groupId];
       safeSet(ME_KEY, JSON.stringify(meByGroup));
+    }
+
+    function isAdminJoinMode(group) {
+      if (!group || adminLoadedGroupIds.length === 0) return false;
+      if (!adminLoadedGroupIds.includes(group.id)) return false;
+      const me = getMe(group.id);
+      return !me || !(group.members || []).includes(me);
+    }
+
+    function updateLeaveOrJoinButton(group) {
+      const btn = document.getElementById('btnLeaveGroup');
+      const icon = document.getElementById('leaveGroupIcon');
+      const label = document.getElementById('leaveGroupLabel');
+      if (!btn || !icon || !label) return;
+
+      if (isAdminJoinMode(group)) {
+        btn.title = 'Als Mitglied beitreten & im Schlüsselbund behalten';
+        btn.className = 'px-2.5 py-2 rounded-lg border border-indigo-400 dark:border-indigo-600 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1 transition';
+        icon.setAttribute('data-lucide', 'log-in');
+        label.textContent = 'Eintreten';
+      } else {
+        btn.title = 'Aus Gruppe austreten';
+        btn.className = 'px-2.5 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold inline-flex items-center gap-1 transition';
+        icon.setAttribute('data-lucide', 'log-out');
+        label.textContent = 'Austreten';
+      }
     }
 
     function recordHistory(group, message) {
@@ -1230,6 +1257,7 @@
     function renderAll() {
       const group = getActiveGroup();
       const me = getMe(group.id);
+      updateLeaveOrJoinButton(group);
 
       const sel = document.getElementById('groupSelect');
       sel.innerHTML = '';
@@ -1512,8 +1540,31 @@
         scheduleCloudPush(); renderAll();
       });
 
-      document.getElementById('btnLeaveGroup').addEventListener('click', () => {
-        const g = getActiveGroup(); const me = getMe(g.id);
+      document.getElementById('btnLeaveGroup').addEventListener('click', async () => {
+        const g = getActiveGroup();
+
+        if (isAdminJoinMode(g)) {
+          let me = getMe(g.id);
+          if (!me) {
+            const entered = window.prompt('Dein Name für diese Gruppe (z. B. Max):', '');
+            me = entered ? entered.trim() : '';
+            if (!me) return;
+          }
+          if (!Array.isArray(g.members)) g.members = [];
+          if (!g.members.includes(me)) g.members.push(me);
+          setMe(g.id, me);
+          ensureGroupToken(g);
+          adminLoadedGroupIds = adminLoadedGroupIds.filter(id => id !== g.id);
+          saveAdminGroupIds();
+          updateAdminExitButton();
+          recordHistory(g, `ist als Admin beigetreten (${me})`);
+          renderAll();
+          await pushActiveGroupToCloud();
+          showToast(`Beigetreten & gespeichert: ${g.name}`);
+          return;
+        }
+
+        const me = getMe(g.id);
         const msg = me ? `Aus „${g.name}“ austreten und „${me}“ aus der Teilnehmerliste entfernen?` : `„${g.name}“ aus deinem Schlüsselbund entfernen?`;
         openConfirm(msg, async () => {
           if (me) {
