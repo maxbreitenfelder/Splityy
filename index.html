@@ -40,6 +40,16 @@
     .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); }
     .fade-in { animation: fadeIn 0.16s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .me-highlight {
+      background: linear-gradient(90deg, rgba(79, 70, 229, 0.11), rgba(79, 70, 229, 0.03));
+      border-color: rgba(79, 70, 229, 0.45) !important;
+      box-shadow: inset 3px 0 0 #4f46e5;
+    }
+    .dark .me-highlight {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.2), rgba(99, 102, 241, 0.05));
+      border-color: rgba(129, 140, 248, 0.5) !important;
+      box-shadow: inset 3px 0 0 #818cf8;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
@@ -82,13 +92,34 @@
           <button id="btnNewGroup" type="button" title="Neue Gruppe" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </button>
+          <button id="btnLeaveGroup" type="button" title="Aus Gruppe austreten" class="px-2.5 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold inline-flex items-center gap-1 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Austreten</span>
+          </button>
           <button id="btnDeleteGroup" type="button" title="Gruppe löschen" class="p-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap relative">
+        <!-- Historie Dropdown -->
+        <div class="relative">
+          <button id="btnHistoryToggle" type="button" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+            <span>Historie</span>
+            <span id="historyBadge" class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] tabular-nums">0</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
+          </button>
+          <div id="historyDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-3 space-y-2 z-50 fade-in">
+            <div class="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-slate-800">
+              <span class="text-xs font-semibold">Änderungshistorie</span>
+              <span id="historyActorHint" class="text-[10px] text-slate-500 dark:text-slate-400"></span>
+            </div>
+            <div id="historyList" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
         <button id="btnOpenCloud" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
           <i id="headerSyncIcon" data-lucide="cloud-off" class="w-3.5 h-3.5 text-slate-400"></i>
           <span id="headerSyncText">Privat / Lokal</span>
@@ -150,10 +181,18 @@
       </div>
     </section>
 
-    <!-- 1. Members -->
+    <!-- 1. Members & "Das bin ich" -->
     <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 data-i18n="participants" class="text-sm font-semibold">Teilnehmer</h2>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+            <span>Ich bin:</span>
+            <select id="meSelect" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="">– niemand –</option>
+            </select>
+          </label>
+        </div>
         <button id="btnAddMember" type="button" class="text-xs font-medium text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1">
           <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
           <span data-i18n="add">Hinzufügen</span>
@@ -505,6 +544,7 @@
     const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzsGYyYUemw0jylrdhhTdKx8wicccM3c09KHLcxj7u9mPI4q9IDgtLlNp4XrucS-8g/exec';
     const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
     const KEYRING_KEY = 'splitly_keyring_v5';
+    const ME_KEY = 'splitly_me_v5';
     const THEME_KEY = 'splitly_theme_v5';
     const LANG_KEY = 'splitly_lang_v5';
 
@@ -639,8 +679,9 @@
     let currentLang = 'de';
     let currentSyncState = 'idle';
     let lastSyncDetail = '';
-    let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], shareToken: '' }] };
-    let keyring = {}; // { [groupId]: { token, pin, name } }
+    let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], history: [], shareToken: '' }] };
+    let keyring = {};
+    let meByGroup = {}; // { [groupId]: memberName }
     let cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
     let sharedContext = null;
     let syncTimer = null;
@@ -658,22 +699,44 @@
     function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
     function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
 
-    function loadKeyring() {
-      const raw = safeGet(KEYRING_KEY);
+    function loadJsonMap(key) {
+      const raw = safeGet(key);
       if (!raw) return {};
-      try { const parsed = JSON.parse(raw); return (parsed && typeof parsed === 'object') ? parsed : {}; } catch (e) { return {}; }
+      try { const p = JSON.parse(raw); return (p && typeof p === 'object') ? p : {}; } catch (e) { return {}; }
     }
-
     function saveKeyringEntry(groupId, entry) {
       if (!groupId) return;
       keyring[groupId] = Object.assign({}, keyring[groupId] || {}, entry);
       safeSet(KEYRING_KEY, JSON.stringify(keyring));
     }
-
     function removeKeyringEntry(groupId) {
       if (!groupId || !keyring[groupId]) return;
       delete keyring[groupId];
       safeSet(KEYRING_KEY, JSON.stringify(keyring));
+    }
+    function getMe(groupId) {
+      const g = appData.groups.find(x => x.id === groupId);
+      const name = meByGroup[groupId] || '';
+      if (!name || !g || !(g.members || []).includes(name)) return '';
+      return name;
+    }
+    function setMe(groupId, memberName) {
+      if (memberName) meByGroup[groupId] = memberName;
+      else delete meByGroup[groupId];
+      safeSet(ME_KEY, JSON.stringify(meByGroup));
+    }
+
+    function recordHistory(group, message) {
+      if (!group) return;
+      if (!Array.isArray(group.history)) group.history = [];
+      const actor = getMe(group.id);
+      group.history.unshift({
+        id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toISOString(),
+        actor: actor || '',
+        message
+      });
+      if (group.history.length > 100) group.history.length = 100;
     }
 
     function generateToken() {
@@ -682,16 +745,12 @@
       else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
       return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
     }
-
     function ensureGroupToken(group) {
-      if (!group.shareToken && keyring[group.id] && keyring[group.id].token) {
-        group.shareToken = keyring[group.id].token;
-      }
+      if (!group.shareToken && keyring[group.id] && keyring[group.id].token) group.shareToken = keyring[group.id].token;
       if (!group.shareToken) group.shareToken = generateToken();
       saveKeyringEntry(group.id, { token: group.shareToken, name: group.name });
       return group.shareToken;
     }
-
     function buildGroupShareUrl(group) {
       const token = ensureGroupToken(group);
       const u = new URL(window.location.href);
@@ -700,7 +759,6 @@
       u.searchParams.set('token', token);
       return u.toString();
     }
-
     function getUrlShareParams() {
       const p = new URLSearchParams(window.location.search);
       const groupId = (p.get('group') || '').trim();
@@ -711,12 +769,10 @@
     function showToast(msg) {
       const el = document.getElementById('shareToast');
       if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden');
+      el.textContent = msg; el.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
-
     function setLoadingState(isLoading) {
       const overlay = document.getElementById('cloudLoadingOverlay');
       if (!overlay) return;
@@ -725,7 +781,6 @@
       overlay.classList.toggle('hidden', !isLoading);
       safeCreateIcons();
     }
-
     function setCloudAccessAlert(show, title, desc) {
       const el = document.getElementById('cloudAccessAlert');
       if (!el) return;
@@ -734,26 +789,16 @@
       el.classList.toggle('hidden', !show);
       safeCreateIcons();
     }
-
     function updateSharedModeUI() {
       const banner = document.getElementById('sharedModeBanner');
       const pinBadge = document.getElementById('sharedPinBadge');
       const active = getActiveGroup();
       const hasPin = Boolean((sharedContext && sharedContext.groupId === active.id && sharedContext.hasPin) || active.hasPin);
-      if (sharedContext) {
-        banner.classList.remove('hidden');
-        pinBadge.classList.toggle('hidden', !hasPin);
-      } else {
-        banner.classList.add('hidden');
-      }
+      if (sharedContext) { banner.classList.remove('hidden'); pinBadge.classList.toggle('hidden', !hasPin); }
+      else banner.classList.add('hidden');
       safeCreateIcons();
     }
-
-    function openConfirm(msg, onOk) {
-      document.getElementById('confirmMessage').textContent = msg;
-      confirmCallback = onOk;
-      document.getElementById('confirmModal').classList.remove('hidden');
-    }
+    function openConfirm(msg, onOk) { document.getElementById('confirmMessage').textContent = msg; confirmCallback = onOk; document.getElementById('confirmModal').classList.remove('hidden'); }
     function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function formatEur(v) { return new Intl.NumberFormat(currentLang === 'en' ? 'en-DE' : 'de-DE', { style: 'currency', currency: 'EUR' }).format(Number(v) || 0); }
@@ -765,7 +810,6 @@
       const rate = parseFloat(document.getElementById('expenseFxRate').value) || 1;
       return Math.round(raw * rate * 100) / 100;
     }
-
     function updateFxUI() {
       const cur = document.getElementById('expenseCurrency').value || 'EUR';
       const box = document.getElementById('fxBox');
@@ -777,15 +821,16 @@
 
     function getActiveGroup() {
       if (!appData.groups || appData.groups.length === 0) {
-        const g = { id: 'grp_' + Date.now(), name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() };
-        appData.groups = [g];
-        appData.activeGroupId = g.id;
+        const g = { id: 'grp_' + Date.now(), name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], history: [], shareToken: generateToken() };
+        appData.groups = [g]; appData.activeGroupId = g.id;
       }
-      return appData.groups.find(g => g.id === appData.activeGroupId) || appData.groups[0];
+      const g = appData.groups.find(x => x.id === appData.activeGroupId) || appData.groups[0];
+      if (!Array.isArray(g.history)) g.history = [];
+      return g;
     }
-
     function upsertGroupIntoList(group) {
       if (!group || !group.id) return;
+      if (!Array.isArray(group.history)) group.history = [];
       const idx = appData.groups.findIndex(g => g.id === group.id);
       if (idx >= 0) appData.groups[idx] = group;
       else appData.groups.push(group);
@@ -798,24 +843,12 @@
       const text = document.getElementById('headerSyncText');
       const detail = document.getElementById('cloudStatusDetail');
       if (icon && text) {
-        if (state === 'syncing') {
-          icon.setAttribute('data-lucide', 'refresh-cw');
-          icon.className = 'w-3.5 h-3.5 animate-spin text-amber-500';
-          text.textContent = t('syncing');
-        } else if (state === 'synced' || state === 'saved') {
-          icon.setAttribute('data-lucide', 'cloud');
-          icon.className = 'w-3.5 h-3.5 text-emerald-500';
-          text.textContent = state === 'saved' ? t('saved') : t('synced');
+        if (state === 'syncing') { icon.setAttribute('data-lucide', 'refresh-cw'); icon.className = 'w-3.5 h-3.5 animate-spin text-amber-500'; text.textContent = t('syncing'); }
+        else if (state === 'synced' || state === 'saved') {
+          icon.setAttribute('data-lucide', 'cloud'); icon.className = 'w-3.5 h-3.5 text-emerald-500'; text.textContent = state === 'saved' ? t('saved') : t('synced');
           if (state === 'saved') setTimeout(() => { if (currentSyncState === 'saved') setSyncStatus('synced', t('syncedDetail')); }, 2500);
-        } else if (state === 'error') {
-          icon.setAttribute('data-lucide', 'cloud-off');
-          icon.className = 'w-3.5 h-3.5 text-rose-500';
-          text.textContent = t('offline');
-        } else {
-          icon.setAttribute('data-lucide', 'cloud-off');
-          icon.className = 'w-3.5 h-3.5 text-slate-400';
-          text.textContent = t('notSyncing');
-        }
+        } else if (state === 'error') { icon.setAttribute('data-lucide', 'cloud-off'); icon.className = 'w-3.5 h-3.5 text-rose-500'; text.textContent = t('offline'); }
+        else { icon.setAttribute('data-lucide', 'cloud-off'); icon.className = 'w-3.5 h-3.5 text-slate-400'; text.textContent = t('notSyncing'); }
         safeCreateIcons();
       }
       if (detail) detail.textContent = lastSyncDetail || (state === 'synced' ? t('syncedDetail') : t('idleDetail'));
@@ -827,120 +860,78 @@
       setSyncStatus('syncing', t('syncing'));
       syncTimer = setTimeout(() => pushActiveGroupToCloud(), 400);
     }
-
     function getGroupPin(groupId) {
       if (sharedContext && sharedContext.groupId === groupId && sharedContext.pin) return sharedContext.pin;
       return (keyring[groupId] && keyring[groupId].pin) ? keyring[groupId].pin : '';
     }
-
     async function pullFromCloud(isInitial) {
       const active = getActiveGroup();
       const entry = keyring[active.id];
       const token = active.shareToken || (entry && entry.token) || '';
-      if (token) {
-        return pullSharedGroup(active.id, token, getGroupPin(active.id), isInitial);
-      }
-      setLoadingState(false);
-      setSyncStatus('idle', t('idleDetail'));
-      setCloudAccessAlert(false);
-      renderAll();
+      if (token) return pullSharedGroup(active.id, token, getGroupPin(active.id), isInitial);
+      setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(false); renderAll();
     }
-
     async function pullSharedGroup(groupId, token, pin = '', isInitial = false) {
       if (!cloudConfig.url) { setLoadingState(false); return; }
       if (isInitial) setLoadingState(true);
       setSyncStatus('syncing', t('syncing'));
       try {
         const u = new URL(cloudConfig.url);
-        u.searchParams.set('group', groupId);
-        u.searchParams.set('token', token);
+        u.searchParams.set('group', groupId); u.searchParams.set('token', token);
         if (pin) u.searchParams.set('pin', pin);
         u.searchParams.set('t', String(Date.now()));
-
         const res = await fetch(u.toString(), { method: 'GET', cache: 'no-store' });
         const data = await res.json();
-
         if (data && data.ok && data.group) {
           sharedContext = { groupId, token, pin, hasPin: Boolean(data.hasPin) };
-          data.group.shareToken = token;
-          data.group.hasPin = Boolean(data.hasPin);
-          upsertGroupIntoList(data.group);
-          appData.activeGroupId = data.group.id;
+          data.group.shareToken = token; data.group.hasPin = Boolean(data.hasPin);
+          if (!Array.isArray(data.group.history)) data.group.history = [];
+          upsertGroupIntoList(data.group); appData.activeGroupId = data.group.id;
           saveKeyringEntry(groupId, { token, pin, name: data.group.name });
-          closeModal('pinPromptModal');
-          updateSharedModeUI();
-          renderAll();
-          setCloudAccessAlert(false);
-          setSyncStatus('synced', t('syncedDetail'));
+          closeModal('pinPromptModal'); updateSharedModeUI(); renderAll();
+          setCloudAccessAlert(false); setSyncStatus('synced', t('syncedDetail'));
         } else if (data && data.error === 'PIN_REQUIRED_OR_INVALID') {
-          setLoadingState(false);
-          sharedContext = { groupId, token, pin: '', hasPin: true };
+          setLoadingState(false); sharedContext = { groupId, token, pin: '', hasPin: true };
           document.getElementById('pinPromptTitle').textContent = data.name ? `PIN für „${data.name}“` : 'PIN erforderlich';
           document.getElementById('pinPromptError').classList.toggle('hidden', !pin);
           document.getElementById('pinPromptModal').classList.remove('hidden');
-          document.getElementById('pinPromptInput').focus();
-          safeCreateIcons();
+          document.getElementById('pinPromptInput').focus(); safeCreateIcons();
         } else {
           setSyncStatus('error', 'Link ungültig');
           setCloudAccessAlert(true, 'Kein Zugriff auf diese Reise', 'Der Share-Link ist ungültig oder wurde zurückgesetzt.');
         }
-      } catch (e) {
-        setSyncStatus('error', t('offline'));
-        setCloudAccessAlert(true);
-      } finally {
-        setLoadingState(false);
-      }
+      } catch (e) { setSyncStatus('error', t('offline')); setCloudAccessAlert(true); }
+      finally { setLoadingState(false); }
     }
-
     async function pushActiveGroupToCloud(opts = {}) {
-      const group = getActiveGroup();
-      const token = ensureGroupToken(group);
+      const group = getActiveGroup(); const token = ensureGroupToken(group);
       if (!cloudConfig.url) { setCloudAccessAlert(true); return false; }
       setSyncStatus('syncing', t('syncing'));
       try {
         const pin = getGroupPin(group.id);
-        const payload = {
-          action: 'saveGroup',
-          token,
-          pin,
-          group
-        };
-        if (opts.updatePin) {
-          payload.updatePin = true;
-          payload.newPin = opts.newPin || '';
-        }
-        const res = await fetch(cloudConfig.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+        const payload = { action: 'saveGroup', token, pin, group };
+        if (opts.updatePin) { payload.updatePin = true; payload.newPin = opts.newPin || ''; }
+        const res = await fetch(cloudConfig.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
         const data = await res.json().catch(() => ({ ok: res.ok }));
         if (!res.ok || data.ok === false) throw new Error(data.error || 'SAVE_FAILED');
         if (typeof data.hasPin === 'boolean') group.hasPin = data.hasPin;
         if (opts.updatePin) {
           saveKeyringEntry(group.id, { token, pin: opts.newPin || '', name: group.name });
-          if (sharedContext && sharedContext.groupId === group.id) {
-            sharedContext.pin = opts.newPin || '';
-            sharedContext.hasPin = Boolean(opts.newPin);
-          }
+          if (sharedContext && sharedContext.groupId === group.id) { sharedContext.pin = opts.newPin || ''; sharedContext.hasPin = Boolean(opts.newPin); }
         }
-        updateSharedModeUI();
-        setCloudAccessAlert(false);
+        updateSharedModeUI(); setCloudAccessAlert(false);
         setSyncStatus('saved', (currentLang === 'en' ? 'Saved at ' : 'Gespeichert um ') + new Date().toLocaleTimeString());
         return true;
       } catch (e) {
         setSyncStatus('error', currentLang === 'en' ? 'Cloud save failed.' : 'Cloud-Speicherung fehlgeschlagen.');
-        setCloudAccessAlert(true);
-        return false;
+        setCloudAccessAlert(true); return false;
       }
     }
-
     async function deleteGroupInCloud(group) {
       if (!cloudConfig.url || !group) return;
       try {
         await fetch(cloudConfig.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'deleteGroup', groupId: group.id, token: group.shareToken || (keyring[group.id] && keyring[group.id].token) || '' })
         });
       } catch (e) {}
@@ -964,41 +955,32 @@
       else { const per = splitMembers.length > 0 ? amount / splitMembers.length : 0; splitMembers.forEach(m => { shares[m] = per; }); }
       return shares;
     }
-
     function calculateMemberStats(group) {
       const stats = {};
       (group.members || []).forEach(m => { stats[m] = { share: 0, paid: 0, balance: 0 }; });
       (group.expenses || []).forEach(exp => {
-        const amount = Number(exp.amount) || 0;
-        const isSettlement = exp.category === 'settlement';
+        const amount = Number(exp.amount) || 0; const isSettlement = exp.category === 'settlement';
         if (exp.paidByShares && Object.keys(exp.paidByShares).length > 0) {
           Object.entries(exp.paidByShares).forEach(([payer, paidAmt]) => {
             if (!stats[payer]) stats[payer] = { share: 0, paid: 0, balance: 0 };
-            const v = Number(paidAmt) || 0;
-            stats[payer].balance += v;
-            if (!isSettlement) stats[payer].paid += v;
+            const v = Number(paidAmt) || 0; stats[payer].balance += v; if (!isSettlement) stats[payer].paid += v;
           });
         } else {
           if (!stats[exp.paidBy]) stats[exp.paidBy] = { share: 0, paid: 0, balance: 0 };
-          stats[exp.paidBy].balance += amount;
-          if (!isSettlement) stats[exp.paidBy].paid += amount;
+          stats[exp.paidBy].balance += amount; if (!isSettlement) stats[exp.paidBy].paid += amount;
         }
         Object.entries(getExpenseShares(exp, group.members || [])).forEach(([m, sh]) => {
           if (!stats[m]) stats[m] = { share: 0, paid: 0, balance: 0 };
-          stats[m].balance -= sh;
-          if (!isSettlement) stats[m].share += sh;
+          stats[m].balance -= sh; if (!isSettlement) stats[m].share += sh;
         });
       });
       return stats;
     }
-
     function calculateBalances(group) {
-      const stats = calculateMemberStats(group);
-      const balances = {};
+      const stats = calculateMemberStats(group); const balances = {};
       Object.entries(stats).forEach(([name, st]) => { balances[name] = st.balance; });
       return balances;
     }
-
     function calculateSettlements(balances) {
       const debtors = [], creditors = [];
       Object.entries(balances).forEach(([name, bal]) => {
@@ -1006,74 +988,70 @@
         if (r < -0.01) debtors.push({ name, amount: -r });
         else if (r > 0.01) creditors.push({ name, amount: r });
       });
-      debtors.sort((a, b) => b.amount - a.amount);
-      creditors.sort((a, b) => b.amount - a.amount);
-      const res = [];
-      let i = 0, j = 0;
+      debtors.sort((a, b) => b.amount - a.amount); creditors.sort((a, b) => b.amount - a.amount);
+      const res = []; let i = 0, j = 0;
       while (i < debtors.length && j < creditors.length) {
         const pay = Math.min(debtors[i].amount, creditors[j].amount);
         if (pay > 0.01) res.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
         debtors[i].amount -= pay; creditors[j].amount -= pay;
-        if (debtors[i].amount < 0.01) i++;
-        if (creditors[j].amount < 0.01) j++;
+        if (debtors[i].amount < 0.01) i++; if (creditors[j].amount < 0.01) j++;
       }
       return res;
     }
-
     function buildSettlementText() {
-      const group = getActiveGroup();
-      const balances = calculateBalances(group);
-      const settlements = calculateSettlements(balances);
+      const group = getActiveGroup(); const balances = calculateBalances(group); const settlements = calculateSettlements(balances);
       const totalSpending = (group.expenses || []).filter(e => e.category !== 'settlement').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const lines = [
-        `Splitly – ${group.name}`,
-        `${t('totalExpenses')}: ${formatEur(totalSpending)} (${(group.expenses || []).length} ${t('entries')})`,
-        '',
-        `${t('whoOwesWhom')}:`
-      ];
+      const lines = [`Splitly – ${group.name}`, `${t('totalExpenses')}: ${formatEur(totalSpending)} (${(group.expenses || []).length} ${t('entries')})`, '', `${t('whoOwesWhom')}:`];
       if (settlements.length === 0) lines.push(`• ${t('allSettled')}`);
       else settlements.forEach(s => lines.push(`• ${s.from} → ${s.to}: ${formatEur(s.amount)}`));
       return lines.join('\n');
     }
-
     async function copyTextSafe(text, toastMsg) {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          showToast(toastMsg || t('copiedToast'));
-          return;
-        }
-      } catch (e) {}
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); showToast(toastMsg || t('copiedToast')); return; } } catch (e) {}
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
       showToast(toastMsg || t('copiedToast'));
     }
-
     async function shareSettlement() {
-      const text = buildSettlementText();
-      const group = getActiveGroup();
-      try {
-        if (navigator.share) { await navigator.share({ title: `Splitly – ${group.name}`, text }); showToast(t('sharedToast')); return; }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const text = buildSettlementText(); const group = getActiveGroup();
+      try { if (navigator.share) { await navigator.share({ title: `Splitly – ${group.name}`, text }); showToast(t('sharedToast')); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
       await copyTextSafe(text, t('copiedToast'));
     }
 
+    function renderHistory(group) {
+      const items = Array.isArray(group.history) ? group.history : [];
+      const badge = document.getElementById('historyBadge');
+      const list = document.getElementById('historyList');
+      const hint = document.getElementById('historyActorHint');
+      const me = getMe(group.id);
+      badge.textContent = String(items.length);
+      hint.textContent = me ? `Aktiv: ${me}` : 'Keine Person gewählt';
+      list.innerHTML = '';
+      if (items.length === 0) {
+        list.innerHTML = `<div class="text-slate-400 py-3 text-center">Noch keine Änderungen protokolliert.</div>`;
+        return;
+      }
+      items.slice(0, 40).forEach(h => {
+        const dt = h.ts ? new Date(h.ts).toLocaleString(currentLang === 'en' ? 'en-DE' : 'de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        const actorPrefix = h.actor ? `<span class="font-semibold text-brand-600 dark:text-brand-400">${escapeHtml(h.actor)}</span>: ` : '';
+        const row = document.createElement('div');
+        row.className = 'rounded-lg bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2 border border-slate-200/70 dark:border-slate-700/60';
+        row.innerHTML = `<div class="text-slate-700 dark:text-slate-200">${actorPrefix}${escapeHtml(h.message)}</div><div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(dt)}</div>`;
+        list.appendChild(row);
+      });
+    }
+
     function renderMemberChart(group) {
-      const stats = calculateMemberStats(group);
-      const members = Object.keys(stats);
-      const canvas = document.getElementById('memberChart');
-      const empty = document.getElementById('memberChartEmpty');
+      const stats = calculateMemberStats(group); const members = Object.keys(stats);
+      const canvas = document.getElementById('memberChart'); const empty = document.getElementById('memberChartEmpty');
       if (members.length === 0 || (group.expenses || []).length === 0) {
         canvas.classList.add('hidden'); empty.classList.remove('hidden'); empty.textContent = t('memberChartEmpty');
-        if (memberChartInstance) { memberChartInstance.destroy(); memberChartInstance = null; }
-        return;
+        if (memberChartInstance) { memberChartInstance.destroy(); memberChartInstance = null; } return;
       }
       canvas.classList.remove('hidden'); empty.classList.add('hidden');
       if (memberChartInstance) memberChartInstance.destroy();
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#cbd5e1' : '#334155';
-      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
+      const tickColor = isDark ? '#cbd5e1' : '#334155'; const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
       memberChartInstance = new Chart(canvas, {
         type: 'bar',
         data: {
@@ -1084,50 +1062,46 @@
             { label: t('openLabel'), data: members.map(m => Math.max(0, Math.round((-stats[m].balance) * 100) / 100)), backgroundColor: 'rgba(244, 63, 94, 0.85)', borderRadius: 6 }
           ]
         },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: tickColor, callback: v => v + ' €' }, grid: { color: gridColor } } },
-          plugins: { legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${formatEur(ctx.parsed.y)}` } } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: tickColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: tickColor, callback: v => v + ' €' }, grid: { color: gridColor } } }, plugins: { legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${formatEur(ctx.parsed.y)}` } } } }
       });
     }
-
     function renderChart(group) {
       const totals = {};
-      (group.expenses || []).forEach(e => {
-        if (e.category === 'settlement') return;
-        const cat = e.category || 'other';
-        totals[cat] = (totals[cat] || 0) + (Number(e.amount) || 0);
-      });
-      const labels = Object.keys(totals).map(k => tCat(k));
-      const data = Object.values(totals);
-      const colors = Object.keys(totals).map(k => CAT_COLORS[k] || '#94a3b8');
-      const canvas = document.getElementById('categoryChart');
-      const empty = document.getElementById('chartEmpty');
-      if (data.length === 0) {
-        canvas.classList.add('hidden'); empty.classList.remove('hidden'); empty.textContent = t('chartEmpty');
-        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-        return;
-      }
+      (group.expenses || []).forEach(e => { if (e.category === 'settlement') return; const cat = e.category || 'other'; totals[cat] = (totals[cat] || 0) + (Number(e.amount) || 0); });
+      const labels = Object.keys(totals).map(k => tCat(k)); const data = Object.values(totals); const colors = Object.keys(totals).map(k => CAT_COLORS[k] || '#94a3b8');
+      const canvas = document.getElementById('categoryChart'); const empty = document.getElementById('chartEmpty');
+      if (data.length === 0) { canvas.classList.add('hidden'); empty.classList.remove('hidden'); empty.textContent = t('chartEmpty'); if (chartInstance) { chartInstance.destroy(); chartInstance = null; } return; }
       canvas.classList.remove('hidden'); empty.classList.add('hidden');
       if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(canvas, {
-        type: 'doughnut',
-        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 1 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: document.documentElement.classList.contains('dark') ? '#e2e8f0' : '#334155', boxWidth: 12, font: { size: 11 } } } } }
-      });
+      chartInstance = new Chart(canvas, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: document.documentElement.classList.contains('dark') ? '#e2e8f0' : '#334155', boxWidth: 12, font: { size: 11 } } } } } });
+    }
+
+    function isExpenseRelevantToMe(exp, me) {
+      if (!me) return false;
+      if (exp.paidBy === me) return true;
+      if (exp.paidByShares && Number(exp.paidByShares[me]) > 0) return true;
+      const splitMembers = Array.isArray(exp.splitBetween) && exp.splitBetween.length > 0 ? exp.splitBetween : [];
+      if (splitMembers.includes(me)) return true;
+      if (exp.splitValues && Number(exp.splitValues[me]) > 0) return true;
+      return false;
     }
 
     function renderAll() {
       const group = getActiveGroup();
+      const me = getMe(group.id);
+
       const sel = document.getElementById('groupSelect');
       sel.innerHTML = '';
       appData.groups.forEach(g => {
-        const o = document.createElement('option');
-        o.value = g.id;
-        o.textContent = keyring[g.id] ? `🔗 ${g.name}` : g.name;
-        if (g.id === group.id) o.selected = true;
-        sel.appendChild(o);
+        const o = document.createElement('option'); o.value = g.id; o.textContent = keyring[g.id] ? `🔗 ${g.name}` : g.name;
+        if (g.id === group.id) o.selected = true; sel.appendChild(o);
+      });
+
+      const meSel = document.getElementById('meSelect');
+      meSel.innerHTML = '<option value="">– niemand –</option>';
+      (group.members || []).forEach(m => {
+        const o = document.createElement('option'); o.value = m; o.textContent = m;
+        if (m === me) o.selected = true; meSel.appendChild(o);
       });
 
       const totalSpending = (group.expenses || []).filter(e => e.category !== 'settlement').reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -1141,16 +1115,14 @@
         list.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-500 dark:text-slate-400">${escapeHtml(t('emptyExpenses'))}</div>`;
       } else {
         [...group.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(exp => {
-          const cat = exp.category || 'other';
-          const emoji = getSmartEmoji(exp.title, cat);
-          const color = CAT_COLORS[cat] || '#64748b';
+          const cat = exp.category || 'other'; const emoji = getSmartEmoji(exp.title, cat); const color = CAT_COLORS[cat] || '#64748b';
           const payersLabel = exp.paidByShares && Object.keys(exp.paidByShares).length > 1
             ? Object.entries(exp.paidByShares).map(([n, v]) => `${escapeHtml(n)} (${formatEur(v)})`).join(', ')
             : `<strong>${escapeHtml(exp.paidBy)}</strong>`;
-          const fxBadge = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount)
-            ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${Number(exp.originalAmount).toFixed(2)} ${escapeHtml(exp.currency)}</div>` : '';
+          const fxBadge = (exp.currency && exp.currency !== 'EUR' && exp.originalAmount) ? `<div class="text-[10px] text-indigo-600 dark:text-indigo-400 tabular-nums">${Number(exp.originalAmount).toFixed(2)} ${escapeHtml(exp.currency)}</div>` : '';
+          const relevant = isExpenseRelevantToMe(exp, me);
           const div = document.createElement('div');
-          div.className = 'rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 shadow-sm';
+          div.className = `rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3 shadow-sm ${relevant ? 'me-highlight' : ''}`;
           div.innerHTML = `
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0">${emoji}</div>
@@ -1158,15 +1130,13 @@
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="font-medium text-sm truncate">${escapeHtml(exp.title)}</span>
                   <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full text-white" style="background:${color}">${escapeHtml(tCat(cat))}</span>
+                  ${relevant ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-100 dark:bg-brand-900/70 text-brand-700 dark:text-brand-200">Für mich</span>' : ''}
                 </div>
                 <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(t('paidByShort'))} ${payersLabel} · ${escapeHtml(exp.date || '')}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <div class="text-right mr-1">
-                <div class="font-semibold text-sm tabular-nums">${formatEur(exp.amount)}</div>
-                ${fxBadge}
-              </div>
+              <div class="text-right mr-1"><div class="font-semibold text-sm tabular-nums">${formatEur(exp.amount)}</div>${fxBadge}</div>
               <button data-edit-exp="${exp.id}" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               <button data-del-exp="${exp.id}" type="button" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-500 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
             </div>
@@ -1178,72 +1148,61 @@
       const mList = document.getElementById('membersList');
       mList.innerHTML = '';
       (group.members || []).forEach(m => {
+        const isMe = m === me;
         const chip = document.createElement('span');
-        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800';
-        chip.innerHTML = `${escapeHtml(m)} <button data-del-member="${escapeHtml(m)}" type="button" class="hover:text-rose-500">&times;</button>`;
+        chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${isMe ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-400 text-brand-800 dark:text-brand-200' : 'bg-slate-100 dark:bg-slate-800 border-transparent'}`;
+        chip.innerHTML = `${escapeHtml(m)}${isMe ? ' <span class="text-[10px] font-bold">(Ich)</span>' : ''} <button data-del-member="${escapeHtml(m)}" type="button" class="hover:text-rose-500">&times;</button>`;
         mList.appendChild(chip);
       });
 
-      const stats = calculateMemberStats(group);
-      const balances = {};
-      const bList = document.getElementById('balancesList');
-      bList.innerHTML = '';
+      const stats = calculateMemberStats(group); const balances = {};
+      const bList = document.getElementById('balancesList'); bList.innerHTML = '';
       Object.entries(stats).forEach(([name, st]) => {
         balances[name] = st.balance;
+        const isMe = name === me;
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2';
+        row.className = `flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 border border-transparent ${isMe ? 'me-highlight' : ''}`;
         const cls = st.balance > 0.01 ? 'text-emerald-600 dark:text-emerald-400' : st.balance < -0.01 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500';
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="truncate">${escapeHtml(name)}</div>
-            <div class="text-[10px] text-slate-400 tabular-nums">${t('shareLabel').split(' ')[0]}: ${formatEur(st.share)} · ${t('paidLabel').split(' ')[0]}: ${formatEur(st.paid)}</div>
-          </div>
-          <span class="font-semibold tabular-nums shrink-0 ${cls}">${st.balance > 0.01 ? '+' : ''}${formatEur(st.balance)}</span>
-        `;
+        row.innerHTML = `<div class="min-w-0"><div class="truncate">${escapeHtml(name)}${isMe ? ' <span class="text-[10px] font-semibold text-brand-600 dark:text-brand-400">(Ich)</span>' : ''}</div><div class="text-[10px] text-slate-400 tabular-nums">${t('shareLabel').split(' ')[0]}: ${formatEur(st.share)} · ${t('paidLabel').split(' ')[0]}: ${formatEur(st.paid)}</div></div><span class="font-semibold tabular-nums shrink-0 ${cls}">${st.balance > 0.01 ? '+' : ''}${formatEur(st.balance)}</span>`;
         bList.appendChild(row);
       });
 
       const settlements = calculateSettlements(balances);
-      const sList = document.getElementById('settlementsList');
-      sList.innerHTML = '';
+      const sList = document.getElementById('settlementsList'); sList.innerHTML = '';
       if (settlements.length === 0) {
         sList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(t('allSettled'))}</div>`;
       } else {
         settlements.forEach((s, idx) => {
+          const isMe = me && (s.from === me || s.to === me);
           const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 rounded-lg px-2.5 py-2';
-          row.innerHTML = `
-            <span class="min-w-0 truncate"><strong>${escapeHtml(s.from)}</strong> → <strong>${escapeHtml(s.to)}</strong></span>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-semibold tabular-nums">${formatEur(s.amount)}</span>
-              <button data-settle-idx="${idx}" type="button" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">${escapeHtml(t('markPaid'))}</button>
-            </div>
-          `;
+          row.className = `flex items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 rounded-lg px-2.5 py-2 border border-transparent ${isMe ? 'me-highlight' : ''}`;
+          row.innerHTML = `<span class="min-w-0 truncate"><strong>${escapeHtml(s.from)}</strong> → <strong>${escapeHtml(s.to)}</strong></span><div class="flex items-center gap-2 shrink-0"><span class="font-semibold tabular-nums">${formatEur(s.amount)}</span><button data-settle-idx="${idx}" type="button" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition">${escapeHtml(t('markPaid'))}</button></div>`;
           sList.appendChild(row);
         });
         sList.querySelectorAll('[data-settle-idx]').forEach(btn => btn.addEventListener('click', () => {
-          const s = settlements[Number(btn.getAttribute('data-settle-idx'))];
-          if (!s) return;
-          group.expenses.push({
-            id: 'exp_' + Date.now(), title: `${CAT_EMOJI.settlement} ${t('settlementLabel')}: ${s.from} → ${s.to}`,
-            amount: Math.round(s.amount * 100) / 100, category: 'settlement', paidBy: s.from,
-            splitMode: 'exact', splitBetween: [s.to], splitValues: { [s.to]: Math.round(s.amount * 100) / 100 },
-            date: new Date().toISOString().slice(0, 10)
-          });
+          const s = settlements[Number(btn.getAttribute('data-settle-idx'))]; if (!s) return;
+          group.expenses.push({ id: 'exp_' + Date.now(), title: `${CAT_EMOJI.settlement} ${t('settlementLabel')}: ${s.from} → ${s.to}`, amount: Math.round(s.amount * 100) / 100, category: 'settlement', paidBy: s.from, splitMode: 'exact', splitBetween: [s.to], splitValues: { [s.to]: Math.round(s.amount * 100) / 100 }, date: new Date().toISOString().slice(0, 10) });
+          recordHistory(group, `Ausgleich markiert: ${s.from} → ${s.to} (${formatEur(s.amount)})`);
           scheduleCloudPush(); renderAll();
         }));
       }
 
       list.querySelectorAll('[data-edit-exp]').forEach(btn => btn.addEventListener('click', () => openExpenseModal(btn.getAttribute('data-edit-exp'))));
       list.querySelectorAll('[data-del-exp]').forEach(btn => btn.addEventListener('click', () => openConfirm(t('confirmDeleteExp'), () => {
+        const exp = group.expenses.find(e => e.id === btn.getAttribute('data-del-exp'));
         group.expenses = group.expenses.filter(e => e.id !== btn.getAttribute('data-del-exp'));
+        recordHistory(group, `Ausgabe gelöscht: ${exp ? exp.title : ''}`);
         scheduleCloudPush(); renderAll();
       })));
       mList.querySelectorAll('[data-del-member]').forEach(btn => btn.addEventListener('click', () => {
-        group.members = group.members.filter(m => m !== btn.getAttribute('data-del-member'));
+        const m = btn.getAttribute('data-del-member');
+        group.members = group.members.filter(x => x !== m);
+        if (getMe(group.id) === m) setMe(group.id, '');
+        recordHistory(group, `Teilnehmer entfernt: ${m}`);
         scheduleCloudPush(); renderAll();
       }));
 
+      renderHistory(group);
       renderMemberChart(group);
       renderChart(group);
       safeCreateIcons();
@@ -1255,15 +1214,12 @@
       document.getElementById('shareLinkOutput').value = buildGroupShareUrl(group);
       document.getElementById('sharePinInput').value = getGroupPin(group.id);
       document.getElementById('sharePinStatus').textContent = group.hasPin ? 'Aktuell: PIN-Schutz aktiv 🔒 (leer speichern = PIN entfernen)' : 'Aktuell: kein PIN gesetzt (jeder mit Link hat Zugriff auf diese Reise).';
-      document.getElementById('shareGroupModal').classList.remove('hidden');
-      safeCreateIcons();
+      document.getElementById('shareGroupModal').classList.remove('hidden'); safeCreateIcons();
     }
 
     function updatePaidModeUI() {
-      const sBtn = document.getElementById('paidModeSingle');
-      const mBtn = document.getElementById('paidModeMulti');
-      const sel = document.getElementById('expensePaidBy');
-      const box = document.getElementById('expensePaidMultiBox');
+      const sBtn = document.getElementById('paidModeSingle'); const mBtn = document.getElementById('paidModeMulti');
+      const sel = document.getElementById('expensePaidBy'); const box = document.getElementById('expensePaidMultiBox');
       if (currentPaidMode === 'single') {
         sBtn.className = 'px-2.5 py-0.5 rounded-md bg-white dark:bg-slate-900 shadow-sm font-semibold';
         mBtn.className = 'px-2.5 py-0.5 rounded-md text-slate-600 dark:text-slate-400';
@@ -1275,37 +1231,23 @@
       }
       updatePaidSplitModeUI(); validatePaidShares();
     }
-
     function updatePaidSplitModeUI() {
       document.getElementById('paidSplitEqual').className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'equal' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
       document.getElementById('paidSplitExact').className = 'py-1 rounded-md ' + (currentPaidSplitMode === 'exact' ? 'bg-brand-600 text-white' : 'text-slate-600 dark:text-slate-300');
     }
-
     function renderPaidMultiRows(existing) {
-      const group = getActiveGroup();
-      const box = document.getElementById('expensePaidMultiRows');
-      box.innerHTML = '';
-      const members = group.members || [];
-      const existingShares = (existing && existing.paidByShares) ? existing.paidByShares : null;
+      const group = getActiveGroup(); const box = document.getElementById('expensePaidMultiRows'); box.innerHTML = '';
+      const members = group.members || []; const existingShares = (existing && existing.paidByShares) ? existing.paidByShares : null;
       const checkedPayers = existingShares ? Object.keys(existingShares) : members;
       members.forEach(m => {
-        const isChecked = checkedPayers.includes(m);
-        const val = existingShares && existingShares[m] !== undefined ? existingShares[m] : '';
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 text-xs';
-        row.innerHTML = `
-          <label class="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" class="paid-payer-cb rounded text-brand-600" value="${escapeHtml(m)}" ${isChecked ? 'checked' : ''} />
-            <span>${escapeHtml(m)}</span>
-          </label>
-          <input type="number" step="0.01" min="0" data-paid-val="${escapeHtml(m)}" value="${val}" placeholder="0.00 €" class="w-28 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right text-xs ${currentPaidSplitMode === 'equal' ? 'opacity-60' : ''}" ${currentPaidSplitMode === 'equal' ? 'readonly' : ''} />
-        `;
+        const isChecked = checkedPayers.includes(m); const val = existingShares && existingShares[m] !== undefined ? existingShares[m] : '';
+        const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2 text-xs';
+        row.innerHTML = `<label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" class="paid-payer-cb rounded text-brand-600" value="${escapeHtml(m)}" ${isChecked ? 'checked' : ''} /><span>${escapeHtml(m)}</span></label><input type="number" step="0.01" min="0" data-paid-val="${escapeHtml(m)}" value="${val}" placeholder="0.00 €" class="w-28 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right text-xs ${currentPaidSplitMode === 'equal' ? 'opacity-60' : ''}" ${currentPaidSplitMode === 'equal' ? 'readonly' : ''} />`;
         box.appendChild(row);
       });
       const syncEqualPaid = () => {
         if (currentPaidSplitMode !== 'equal') return;
-        const eurAmt = getEffectiveEurAmount();
-        const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
+        const eurAmt = getEffectiveEurAmount(); const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
         const share = active.length > 0 ? eurAmt / active.length : 0;
         document.querySelectorAll('[data-paid-val]').forEach(inp => { inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00'; });
       };
@@ -1313,21 +1255,16 @@
       box.querySelectorAll('[data-paid-val]').forEach(inp => inp.addEventListener('input', validatePaidShares));
       syncEqualPaid(); validatePaidShares();
     }
-
     function validatePaidShares() {
-      const msg = document.getElementById('paidValidationMsg');
-      if (currentPaidMode === 'single') { msg.textContent = ''; return true; }
+      const msg = document.getElementById('paidValidationMsg'); if (currentPaidMode === 'single') { msg.textContent = ''; return true; }
       const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
       if (active.length === 0) { msg.textContent = t('selectOnePayer'); msg.className = 'text-xs font-medium text-rose-500'; return false; }
       if (currentPaidSplitMode === 'equal') { msg.textContent = t('paidSumOk'); msg.className = 'text-xs font-medium text-emerald-600'; return true; }
-      const totalAmt = getEffectiveEurAmount();
-      const sum = Array.from(document.querySelectorAll('[data-paid-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
+      const totalAmt = getEffectiveEurAmount(); const sum = Array.from(document.querySelectorAll('[data-paid-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
       const ok = Math.abs(sum - totalAmt) < 0.05;
       msg.textContent = ok ? t('paidSumOk') : `${t('paidSumMismatch')}${formatEur(sum)})`;
-      msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500');
-      return ok;
+      msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500'); return ok;
     }
-
     function updateSplitModeUI() {
       document.querySelectorAll('.split-mode-btn').forEach(btn => {
         const m = btn.getAttribute('data-split-mode');
@@ -1335,55 +1272,31 @@
         btn.className = 'split-mode-btn py-1.5 rounded-md transition ' + (m === currentSplitMode ? 'bg-white dark:bg-slate-900 shadow-sm text-brand-600 dark:text-brand-400 font-semibold' : 'text-slate-600 dark:text-slate-400');
       });
     }
-
     function renderSplitRows(existing) {
-      const group = getActiveGroup();
-      const box = document.getElementById('expenseSplitRows');
-      box.innerHTML = '';
+      const group = getActiveGroup(); const box = document.getElementById('expenseSplitRows'); box.innerHTML = '';
       const members = group.members || [];
       members.forEach(m => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 text-xs';
+        const row = document.createElement('div'); row.className = 'flex items-center justify-between gap-2 text-xs';
         const checked = existing ? (existing.splitBetween || members).includes(m) : true;
         const val = (existing && existing.splitValues && existing.splitValues[m] !== undefined) ? existing.splitValues[m] : (currentSplitMode === 'percent' && members.length ? (100 / members.length).toFixed(1) : '');
-        row.innerHTML = `
-          <label class="inline-flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" class="split-member-cb rounded text-brand-600" value="${escapeHtml(m)}" ${checked ? 'checked' : ''} />
-            <span>${escapeHtml(m)}</span>
-          </label>
-          ${currentSplitMode === 'equal' ? '' : `<input type="number" step="0.01" min="0" data-split-val="${escapeHtml(m)}" value="${val}" class="w-24 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right text-xs" />`}
-        `;
+        row.innerHTML = `<label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" class="split-member-cb rounded text-brand-600" value="${escapeHtml(m)}" ${checked ? 'checked' : ''} /><span>${escapeHtml(m)}</span></label>${currentSplitMode === 'equal' ? '' : `<input type="number" step="0.01" min="0" data-split-val="${escapeHtml(m)}" value="${val}" class="w-24 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-right text-xs" />`}`;
         box.appendChild(row);
       });
-      box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', validateSplit));
-      validateSplit();
+      box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', validateSplit)); validateSplit();
     }
-
     function validateSplit() {
-      const msg = document.getElementById('splitValidationMsg');
-      const totalAmt = getEffectiveEurAmount();
+      const msg = document.getElementById('splitValidationMsg'); const totalAmt = getEffectiveEurAmount();
       if (currentSplitMode === 'equal') { msg.textContent = ''; return true; }
       const sum = Array.from(document.querySelectorAll('[data-split-val]')).reduce((s, inp) => s + (parseFloat(inp.value) || 0), 0);
-      if (currentSplitMode === 'percent') {
-        const ok = Math.abs(sum - 100) < 0.2;
-        msg.textContent = ok ? t('sumOk') : `${t('sumMustBe100')}${sum.toFixed(1)}%)`;
-        msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500');
-        return ok;
-      }
-      const ok = Math.abs(sum - totalAmt) < 0.05;
-      msg.textContent = ok ? t('sumOk') : `${t('sumMustBeAmount')}${formatEur(sum)})`;
-      msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500');
-      return ok;
+      if (currentSplitMode === 'percent') { const ok = Math.abs(sum - 100) < 0.2; msg.textContent = ok ? t('sumOk') : `${t('sumMustBe100')}${sum.toFixed(1)}%)`; msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500'); return ok; }
+      const ok = Math.abs(sum - totalAmt) < 0.05; msg.textContent = ok ? t('sumOk') : `${t('sumMustBeAmount')}${formatEur(sum)})`; msg.className = 'text-xs font-medium ' + (ok ? 'text-emerald-600' : 'text-rose-500'); return ok;
     }
 
     function openExpenseModal(editId) {
       const group = getActiveGroup();
-      if (!group.members || group.members.length === 0) {
-        document.getElementById('memberNamesInput').value = '';
-        document.getElementById('memberModal').classList.remove('hidden');
-        return;
-      }
+      if (!group.members || group.members.length === 0) { document.getElementById('memberNamesInput').value = ''; document.getElementById('memberModal').classList.remove('hidden'); return; }
       const existing = editId ? group.expenses.find(e => e.id === editId) : null;
+      const defaultPayer = (existing && existing.paidBy) || getMe(group.id) || group.members[0];
       document.getElementById('expenseModalTitle').textContent = existing ? t('editExpense') : t('newExpense');
       document.getElementById('expenseId').value = existing ? existing.id : '';
       document.getElementById('expenseTitle').value = existing ? existing.title : '';
@@ -1393,35 +1306,21 @@
       document.getElementById('expenseAmount').value = existing ? (cur !== 'EUR' && existing.originalAmount ? existing.originalAmount : existing.amount) : '';
       document.getElementById('expenseDate').value = existing ? existing.date : new Date().toISOString().slice(0, 10);
       updateFxUI();
-
-      const catSel = document.getElementById('expenseCategory');
-      catSel.innerHTML = '';
-      CATEGORIES.forEach(c => {
-        const o = document.createElement('option'); o.value = c; o.textContent = tCat(c);
-        if ((existing ? existing.category : 'other') === c) o.selected = true;
-        catSel.appendChild(o);
-      });
-      const paidSel = document.getElementById('expensePaidBy');
-      paidSel.innerHTML = '';
-      group.members.forEach(m => {
-        const o = document.createElement('option'); o.value = m; o.textContent = m;
-        if (existing && existing.paidBy === m) o.selected = true;
-        paidSel.appendChild(o);
-      });
+      const catSel = document.getElementById('expenseCategory'); catSel.innerHTML = '';
+      CATEGORIES.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = tCat(c); if ((existing ? existing.category : 'other') === c) o.selected = true; catSel.appendChild(o); });
+      const paidSel = document.getElementById('expensePaidBy'); paidSel.innerHTML = '';
+      group.members.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; if (defaultPayer === m) o.selected = true; paidSel.appendChild(o); });
       currentPaidMode = (existing && existing.paidByShares && Object.keys(existing.paidByShares).length > 1) ? 'multi' : 'single';
       currentPaidSplitMode = 'exact';
       updatePaidModeUI(); renderPaidMultiRows(existing);
       currentSplitMode = existing ? (existing.splitMode || 'equal') : 'equal';
       updateSplitModeUI(); renderSplitRows(existing);
-      document.getElementById('expenseModal').classList.remove('hidden');
-      safeCreateIcons();
+      document.getElementById('expenseModal').classList.remove('hidden'); safeCreateIcons();
     }
-
     function openCloudModal() {
       document.getElementById('cloudUrlInput').value = cloudConfig.url;
       document.getElementById('cloudAutoSyncCheckbox').checked = cloudConfig.autoSync;
-      document.getElementById('cloudModal').classList.remove('hidden');
-      safeCreateIcons();
+      document.getElementById('cloudModal').classList.remove('hidden'); safeCreateIcons();
     }
 
     function wireEvents() {
@@ -1429,94 +1328,121 @@
       document.getElementById('confirmCancel').addEventListener('click', () => closeModal('confirmModal'));
       document.getElementById('confirmOk').addEventListener('click', () => { const fn = confirmCallback; confirmCallback = null; closeModal('confirmModal'); if (fn) fn(); });
 
+      const histBtn = document.getElementById('btnHistoryToggle');
+      const histDrop = document.getElementById('historyDropdown');
+      histBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const isHidden = histDrop.classList.toggle('hidden');
+        histBtn.setAttribute('aria-expanded', String(!isHidden));
+      });
+      document.addEventListener('click', e => {
+        if (!histDrop.classList.contains('hidden') && !histDrop.contains(e.target) && !histBtn.contains(e.target)) {
+          histDrop.classList.add('hidden');
+          histBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
       document.getElementById('btnThemeToggle').addEventListener('click', () => {
-        const isDark = document.documentElement.classList.toggle('dark');
-        safeSet(THEME_KEY, isDark ? 'dark' : 'light');
+        const isDark = document.documentElement.classList.toggle('dark'); safeSet(THEME_KEY, isDark ? 'dark' : 'light');
         renderMemberChart(getActiveGroup()); renderChart(getActiveGroup());
       });
       document.getElementById('btnLangToggle').addEventListener('click', () => { currentLang = currentLang === 'de' ? 'en' : 'de'; safeSet(LANG_KEY, currentLang); applyLanguage(); });
+
       document.getElementById('groupSelect').addEventListener('change', e => {
-        appData.activeGroupId = e.target.value;
-        const g = getActiveGroup();
-        const entry = keyring[g.id];
-        if (entry && entry.token) {
-          sharedContext = { groupId: g.id, token: entry.token, pin: entry.pin || '', hasPin: Boolean(g.hasPin) };
-          updateSharedModeUI();
-          pullSharedGroup(g.id, entry.token, entry.pin || '', false);
-        } else {
-          sharedContext = null;
-          updateSharedModeUI();
-          renderAll();
-        }
+        appData.activeGroupId = e.target.value; const g = getActiveGroup(); const entry = keyring[g.id];
+        if (entry && entry.token) { sharedContext = { groupId: g.id, token: entry.token, pin: entry.pin || '', hasPin: Boolean(g.hasPin) }; updateSharedModeUI(); pullSharedGroup(g.id, entry.token, entry.pin || '', false); }
+        else { sharedContext = null; updateSharedModeUI(); renderAll(); }
+      });
+
+      document.getElementById('meSelect').addEventListener('change', e => {
+        const g = getActiveGroup(); const chosen = e.target.value;
+        setMe(g.id, chosen);
+        recordHistory(g, chosen ? `hat sich als „${chosen}“ ausgewählt` : 'hat „Ich bin“-Auswahl entfernt');
+        scheduleCloudPush(); renderAll();
+      });
+
+      document.getElementById('btnLeaveGroup').addEventListener('click', () => {
+        const g = getActiveGroup(); const me = getMe(g.id);
+        const msg = me ? `Aus „${g.name}“ austreten und „${me}“ aus der Teilnehmerliste entfernen?` : `„${g.name}“ aus deinem Schlüsselbund entfernen?`;
+        openConfirm(msg, async () => {
+          if (me) {
+            g.members = g.members.filter(x => x !== me);
+            setMe(g.id, '');
+            recordHistory(g, `ist aus der Gruppe ausgetreten (war: ${me})`);
+            await pushActiveGroupToCloud();
+          }
+          removeKeyringEntry(g.id);
+          appData.groups = appData.groups.filter(x => x.id !== g.id);
+          appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
+          const next = getActiveGroup(); const nextEntry = keyring[next.id];
+          sharedContext = nextEntry ? { groupId: next.id, token: nextEntry.token, pin: nextEntry.pin || '', hasPin: Boolean(next.hasPin) } : null;
+          updateSharedModeUI(); renderAll(); showToast('Gruppe verlassen');
+        });
       });
 
       document.getElementById('btnShareGroupLink').addEventListener('click', openShareGroupModal);
       document.getElementById('btnSavePin').addEventListener('click', async () => {
         const newPin = document.getElementById('sharePinInput').value.trim();
+        const group = getActiveGroup();
+        recordHistory(group, newPin ? 'PIN-Schutz aktiviert/aktualisiert' : 'PIN-Schutz entfernt');
         const ok = await pushActiveGroupToCloud({ updatePin: true, newPin });
         if (ok) {
-          const group = getActiveGroup();
           document.getElementById('sharePinStatus').textContent = group.hasPin ? 'PIN gespeichert & aktiv 🔒' : 'PIN entfernt – nur Link-Schutz aktiv.';
-          showToast(group.hasPin ? 'PIN gespeichert' : 'PIN entfernt');
+          renderHistory(group); showToast(group.hasPin ? 'PIN gespeichert' : 'PIN entfernt');
         }
       });
       document.getElementById('btnCopyShareLink').addEventListener('click', async () => {
-        const group = getActiveGroup();
-        await pushActiveGroupToCloud();
-        const url = buildGroupShareUrl(group);
-        document.getElementById('shareLinkOutput').value = url;
+        const group = getActiveGroup(); await pushActiveGroupToCloud();
+        const url = buildGroupShareUrl(group); document.getElementById('shareLinkOutput').value = url;
         await copyTextSafe(url, `Link für „${group.name}“ kopiert`);
       });
 
       document.getElementById('pinPromptForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const pin = document.getElementById('pinPromptInput').value.trim();
+        e.preventDefault(); const pin = document.getElementById('pinPromptInput').value.trim();
         const p = getUrlShareParams() || (sharedContext ? { groupId: sharedContext.groupId, token: sharedContext.token } : null);
         if (p) await pullSharedGroup(p.groupId, p.token, pin, true);
       });
 
       document.getElementById('btnNewGroup').addEventListener('click', () => {
-        document.getElementById('newGroupName').value = '';
-        document.getElementById('newGroupMembers').value = '';
-        document.getElementById('newGroupPin').value = '';
+        document.getElementById('newGroupName').value = ''; document.getElementById('newGroupMembers').value = ''; document.getElementById('newGroupPin').value = '';
         document.getElementById('groupModal').classList.remove('hidden');
       });
       document.getElementById('groupForm').addEventListener('submit', async e => {
         e.preventDefault();
         const name = document.getElementById('newGroupName').value.trim();
-        const members = document.getElementById('newGroupMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+        const members = [...new Set(document.getElementById('newGroupMembers').value.split(',').map(s => s.trim()).filter(Boolean))];
         const newPin = document.getElementById('newGroupPin').value.trim();
         if (!name) return;
-        const id = 'grp_' + Date.now();
-        const token = generateToken();
-        appData.groups.push({ id, name, members: [...new Set(members)], expenses: [], shareToken: token, hasPin: Boolean(newPin) });
-        appData.activeGroupId = id;
+        const id = 'grp_' + Date.now(); const token = generateToken();
+        const grp = { id, name, members, expenses: [], history: [], shareToken: token, hasPin: Boolean(newPin) };
+        recordHistory(grp, `Gruppe „${name}“ erstellt`);
+        appData.groups.push(grp); appData.activeGroupId = id;
+        if (members.length > 0) setMe(id, members[0]);
         saveKeyringEntry(id, { token, pin: newPin, name });
         sharedContext = { groupId: id, token, pin: newPin, hasPin: Boolean(newPin) };
-        updateSharedModeUI();
-        renderAll(); closeModal('groupModal');
+        updateSharedModeUI(); renderAll(); closeModal('groupModal');
         await pushActiveGroupToCloud({ updatePin: true, newPin });
       });
 
       document.getElementById('btnDeleteGroup').addEventListener('click', () => openConfirm(t('confirmDeleteGroup'), async () => {
-        const g = getActiveGroup();
-        await deleteGroupInCloud(g);
-        removeKeyringEntry(g.id);
+        const g = getActiveGroup(); await deleteGroupInCloud(g); removeKeyringEntry(g.id); setMe(g.id, '');
         appData.groups = appData.groups.filter(x => x.id !== g.id);
         appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
-        const next = getActiveGroup();
-        const nextEntry = keyring[next.id];
+        const next = getActiveGroup(); const nextEntry = keyring[next.id];
         sharedContext = nextEntry ? { groupId: next.id, token: nextEntry.token, pin: nextEntry.pin || '', hasPin: Boolean(next.hasPin) } : null;
-        updateSharedModeUI();
-        renderAll();
+        updateSharedModeUI(); renderAll();
       }));
 
       document.getElementById('btnAddMember').addEventListener('click', () => { document.getElementById('memberNamesInput').value = ''; document.getElementById('memberModal').classList.remove('hidden'); });
       document.getElementById('memberForm').addEventListener('submit', e => {
-        e.preventDefault();
-        const group = getActiveGroup();
-        document.getElementById('memberNamesInput').value.split(',').map(s => s.trim()).filter(Boolean).forEach(n => { if (!group.members.includes(n)) group.members.push(n); });
-        scheduleCloudPush(); renderAll(); closeModal('memberModal');
+        e.preventDefault(); const group = getActiveGroup(); const added = [];
+        document.getElementById('memberNamesInput').value.split(',').map(s => s.trim()).filter(Boolean).forEach(n => { if (!group.members.includes(n)) { group.members.push(n); added.push(n); } });
+        if (added.length > 0) {
+          if (!getMe(group.id)) setMe(group.id, added[0]);
+          recordHistory(group, `Teilnehmer hinzugefügt: ${added.join(', ')}`);
+          scheduleCloudPush();
+        }
+        renderAll(); closeModal('memberModal');
       });
 
       document.getElementById('btnAddExpenseSecondary').addEventListener('click', () => openExpenseModal(null));
@@ -1526,21 +1452,15 @@
       const syncAllAmountDependent = () => {
         updateFxUI(); validateSplit();
         if (currentPaidMode === 'multi' && currentPaidSplitMode === 'equal') {
-          const eurAmt = getEffectiveEurAmount();
-          const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
+          const eurAmt = getEffectiveEurAmount(); const active = Array.from(document.querySelectorAll('.paid-payer-cb:checked')).map(c => c.value);
           const share = active.length > 0 ? eurAmt / active.length : 0;
           document.querySelectorAll('[data-paid-val]').forEach(inp => { inp.value = active.includes(inp.getAttribute('data-paid-val')) ? share.toFixed(2) : '0.00'; });
         }
         validatePaidShares();
       };
       document.getElementById('expenseAmount').addEventListener('input', syncAllAmountDependent);
-      document.getElementById('expenseCurrency').addEventListener('change', () => {
-        const cur = document.getElementById('expenseCurrency').value || 'EUR';
-        document.getElementById('expenseFxRate').value = DEFAULT_FX_RATES[cur] || 1;
-        syncAllAmountDependent();
-      });
+      document.getElementById('expenseCurrency').addEventListener('change', () => { const cur = document.getElementById('expenseCurrency').value || 'EUR'; document.getElementById('expenseFxRate').value = DEFAULT_FX_RATES[cur] || 1; syncAllAmountDependent(); });
       document.getElementById('expenseFxRate').addEventListener('input', syncAllAmountDependent);
-
       document.getElementById('paidModeSingle').addEventListener('click', () => { currentPaidMode = 'single'; updatePaidModeUI(); });
       document.getElementById('paidModeMulti').addEventListener('click', () => { currentPaidMode = 'multi'; updatePaidModeUI(); renderPaidMultiRows(null); });
       document.getElementById('paidSplitEqual').addEventListener('click', () => { currentPaidSplitMode = 'equal'; updatePaidSplitModeUI(); renderPaidMultiRows(null); });
@@ -1548,91 +1468,58 @@
       document.querySelectorAll('.split-mode-btn').forEach(btn => btn.addEventListener('click', () => { currentSplitMode = btn.getAttribute('data-split-mode'); updateSplitModeUI(); renderSplitRows(null); }));
 
       document.getElementById('expenseForm').addEventListener('submit', e => {
-        e.preventDefault();
-        if (!validateSplit() || !validatePaidShares()) return;
-        const group = getActiveGroup();
-        const id = document.getElementById('expenseId').value;
-        const title = document.getElementById('expenseTitle').value.trim();
-        const currency = document.getElementById('expenseCurrency').value || 'EUR';
+        e.preventDefault(); if (!validateSplit() || !validatePaidShares()) return;
+        const group = getActiveGroup(); const id = document.getElementById('expenseId').value;
+        const title = document.getElementById('expenseTitle').value.trim(); const currency = document.getElementById('expenseCurrency').value || 'EUR';
         const originalAmount = parseFloat(document.getElementById('expenseAmount').value) || 0;
         const fxRate = currency === 'EUR' ? 1 : (parseFloat(document.getElementById('expenseFxRate').value) || 1);
-        const amount = getEffectiveEurAmount();
-        const date = document.getElementById('expenseDate').value;
-        const category = document.getElementById('expenseCategory').value;
-
-        let paidBy = document.getElementById('expensePaidBy').value;
-        let paidByShares = null;
+        const amount = getEffectiveEurAmount(); const date = document.getElementById('expenseDate').value; const category = document.getElementById('expenseCategory').value;
+        let paidBy = document.getElementById('expensePaidBy').value; let paidByShares = null;
         if (currentPaidMode === 'multi') {
-          paidByShares = {};
-          let topPayer = '', topVal = -1;
-          document.querySelectorAll('[data-paid-val]').forEach(inp => {
-            const name = inp.getAttribute('data-paid-val');
-            const val = parseFloat(inp.value) || 0;
-            if (val > 0) paidByShares[name] = Math.round(val * 100) / 100;
-            if (val > topVal) { topVal = val; topPayer = name; }
-          });
+          paidByShares = {}; let topPayer = '', topVal = -1;
+          document.querySelectorAll('[data-paid-val]').forEach(inp => { const name = inp.getAttribute('data-paid-val'); const val = parseFloat(inp.value) || 0; if (val > 0) paidByShares[name] = Math.round(val * 100) / 100; if (val > topVal) { topVal = val; topPayer = name; } });
           paidBy = topPayer || (group.members[0] || '');
         }
         const splitBetween = Array.from(document.querySelectorAll('.split-member-cb:checked')).map(c => c.value);
         if (currentSplitMode === 'equal' && splitBetween.length === 0) return;
-        const splitValues = {};
-        if (currentSplitMode !== 'equal') document.querySelectorAll('[data-split-val]').forEach(inp => { splitValues[inp.getAttribute('data-split-val')] = parseFloat(inp.value) || 0; });
+        const splitValues = {}; if (currentSplitMode !== 'equal') document.querySelectorAll('[data-split-val]').forEach(inp => { splitValues[inp.getAttribute('data-split-val')] = parseFloat(inp.value) || 0; });
         const payload = { id: id || ('exp_' + Date.now()), title, amount, currency, originalAmount, fxRate, date, category, paidBy, paidByShares, splitMode: currentSplitMode, splitBetween, splitValues };
-        if (id) { const idx = group.expenses.findIndex(x => x.id === id); if (idx >= 0) group.expenses[idx] = payload; }
-        else group.expenses.push(payload);
+        if (id) { const idx = group.expenses.findIndex(x => x.id === id); if (idx >= 0) group.expenses[idx] = payload; recordHistory(group, `Ausgabe bearbeitet: ${title} (${formatEur(amount)})`); }
+        else { group.expenses.push(payload); recordHistory(group, `Ausgabe hinzugefügt: ${title} (${formatEur(amount)})`); }
         scheduleCloudPush(); renderAll(); closeModal('expenseModal');
       });
 
       document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), async () => {
-        keyring = {};
-        safeSet(KEYRING_KEY, '{}');
-        sharedContext = null;
+        keyring = {}; safeSet(KEYRING_KEY, '{}'); meByGroup = {}; safeSet(ME_KEY, '{}'); sharedContext = null;
         const id = 'grp_' + Date.now();
-        appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], shareToken: generateToken() }] };
-        updateSharedModeUI();
-        renderAll();
+        appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], history: [], shareToken: generateToken() }] };
+        updateSharedModeUI(); renderAll();
       }));
 
       document.getElementById('btnOpenCloud').addEventListener('click', openCloudModal);
       document.getElementById('btnAlertOpenCloud').addEventListener('click', openCloudModal);
-      document.getElementById('cloudUrlInput').addEventListener('change', e => {
-        cloudConfig.url = e.target.value.trim() || DEFAULT_CLOUD_URL;
-        safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
-      });
-      document.getElementById('cloudAutoSyncCheckbox').addEventListener('change', e => {
-        cloudConfig.autoSync = e.target.checked;
-        safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
-      });
-      document.getElementById('btnCloudResetDefault').addEventListener('click', () => {
-        cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
-        safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
-        openCloudModal();
-      });
+      document.getElementById('cloudUrlInput').addEventListener('change', e => { cloudConfig.url = e.target.value.trim() || DEFAULT_CLOUD_URL; safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); });
+      document.getElementById('cloudAutoSyncCheckbox').addEventListener('change', e => { cloudConfig.autoSync = e.target.checked; safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); });
+      document.getElementById('btnCloudResetDefault').addEventListener('click', () => { cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true }; safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); openCloudModal(); });
       document.getElementById('btnCloudPull').addEventListener('click', () => pullFromCloud(false));
       document.getElementById('btnCloudPush').addEventListener('click', () => pushActiveGroupToCloud());
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify({ appData, keyring }, null, 2)], { type: 'application/json' }));
-        a.download = 'splitly-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-        a.click();
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ appData, keyring, meByGroup }, null, 2)], { type: 'application/json' }));
+        a.download = 'splitly-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
       });
       document.getElementById('importJsonInput').addEventListener('change', e => {
-        const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader();
+        const f = e.target.files[0]; if (!f) return; const r = new FileReader();
         r.onload = () => {
           try {
             const p = JSON.parse(r.result);
             if (p && p.appData && Array.isArray(p.appData.groups)) {
               appData = p.appData;
-              if (p.keyring && typeof p.keyring === 'object') {
-                keyring = Object.assign({}, keyring, p.keyring);
-                safeSet(KEYRING_KEY, JSON.stringify(keyring));
-              }
+              if (p.keyring && typeof p.keyring === 'object') { keyring = Object.assign({}, keyring, p.keyring); safeSet(KEYRING_KEY, JSON.stringify(keyring)); }
+              if (p.meByGroup && typeof p.meByGroup === 'object') { meByGroup = Object.assign({}, meByGroup, p.meByGroup); safeSet(ME_KEY, JSON.stringify(meByGroup)); }
               renderAll();
-            } else if (p && Array.isArray(p.groups)) {
-              appData = p; renderAll();
-            }
+            } else if (p && Array.isArray(p.groups)) { appData = p; renderAll(); }
           } catch (err) {}
         };
         r.readAsText(f); e.target.value = '';
@@ -1641,56 +1528,30 @@
 
     function init() {
       if (safeGet(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
-      const savedLang = safeGet(LANG_KEY);
-      if (savedLang === 'en' || savedLang === 'de') currentLang = savedLang;
+      const savedLang = safeGet(LANG_KEY); if (savedLang === 'en' || savedLang === 'de') currentLang = savedLang;
       const savedCfg = safeGet(CLOUD_CFG_KEY);
-      if (savedCfg) {
-        try { const p = JSON.parse(savedCfg); cloudConfig = { url: (p.url && p.url.trim()) ? p.url.trim() : DEFAULT_CLOUD_URL, autoSync: typeof p.autoSync === 'boolean' ? p.autoSync : true }; } catch (e) {}
-      }
-      keyring = loadKeyring();
+      if (savedCfg) { try { const p = JSON.parse(savedCfg); cloudConfig = { url: (p.url && p.url.trim()) ? p.url.trim() : DEFAULT_CLOUD_URL, autoSync: typeof p.autoSync === 'boolean' ? p.autoSync : true }; } catch (e) {} }
+      keyring = loadJsonMap(KEYRING_KEY);
+      meByGroup = loadJsonMap(ME_KEY);
       const ringEntries = Object.entries(keyring);
       if (ringEntries.length > 0) {
-        appData.groups = ringEntries.map(([id, entry]) => ({
-          id,
-          name: entry.name || id,
-          members: [],
-          expenses: [],
-          shareToken: entry.token || ''
-        }));
+        appData.groups = ringEntries.map(([id, entry]) => ({ id, name: entry.name || id, members: [], expenses: [], history: [], shareToken: entry.token || '' }));
         appData.activeGroupId = ringEntries[0][0];
       }
-
-      wireEvents();
-      applyLanguage();
+      wireEvents(); applyLanguage();
 
       const shareParams = getUrlShareParams();
       if (shareParams) {
         const existingEntry = keyring[shareParams.groupId];
         const initialPin = (existingEntry && existingEntry.token === shareParams.token) ? (existingEntry.pin || '') : '';
         sharedContext = { groupId: shareParams.groupId, token: shareParams.token, pin: initialPin, hasPin: false };
-        upsertGroupIntoList({
-          id: shareParams.groupId,
-          name: (existingEntry && existingEntry.name) || 'Geteilte Reise',
-          members: [],
-          expenses: [],
-          shareToken: shareParams.token
-        });
-        appData.activeGroupId = shareParams.groupId;
-        updateSharedModeUI();
-        renderAll();
+        upsertGroupIntoList({ id: shareParams.groupId, name: (existingEntry && existingEntry.name) || 'Geteilte Reise', members: [], expenses: [], history: [], shareToken: shareParams.token });
+        appData.activeGroupId = shareParams.groupId; updateSharedModeUI(); renderAll();
         pullSharedGroup(shareParams.groupId, shareParams.token, initialPin, true);
       } else {
-        const active = getActiveGroup();
-        const entry = keyring[active.id];
-        if (entry && entry.token) {
-          sharedContext = { groupId: active.id, token: entry.token, pin: entry.pin || '', hasPin: false };
-          updateSharedModeUI();
-          pullSharedGroup(active.id, entry.token, entry.pin || '', true);
-        } else {
-          setLoadingState(false);
-          setSyncStatus('idle', t('idleDetail'));
-          setCloudAccessAlert(false);
-        }
+        const active = getActiveGroup(); const entry = keyring[active.id];
+        if (entry && entry.token) { sharedContext = { groupId: active.id, token: entry.token, pin: entry.pin || '', hasPin: false }; updateSharedModeUI(); pullSharedGroup(active.id, entry.token, entry.pin || '', true); }
+        else { setLoadingState(false); setSyncStatus('idle', t('idleDetail')); setCloudAccessAlert(false); }
       }
     }
 
