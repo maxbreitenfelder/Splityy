@@ -529,6 +529,10 @@
             Alle laden
           </button>
         </div>
+        <button id="btnAdminExit" type="button"
+          class="hidden w-full px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50">
+          Admin-Modus verlassen (geladene Gruppen entfernen)
+        </button>
       </div>
 
       <div class="border-t border-slate-200 dark:border-slate-800 pt-3 flex flex-wrap gap-2">
@@ -555,10 +559,11 @@
   </div>
 
   <script>
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxaQarmSLGIphzW8u-gVispfmj3RvQPTyQNglV4YNdVyqMOIplxQwa3xGbzA3FIJtOw/exec';
+    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzLGbcgdw5Zfcqa0ijhZ5FKMztmU9rYps1rWTaG5K2JiAbD9UEdD8YY92GtIAyodI7d/exec';
     const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
     const KEYRING_KEY = 'splitly_keyring_v5';
     const ME_KEY = 'splitly_me_v5';
+    const ADMIN_IDS_KEY = 'splitly_admin_groups_v5';
     const THEME_KEY = 'splitly_theme_v5';
     const LANG_KEY = 'splitly_lang_v5';
 
@@ -696,6 +701,7 @@
     let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], history: [], shareToken: '' }] };
     let keyring = {};
     let meByGroup = {};
+    let adminLoadedGroupIds = [];
     let cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
     let sharedContext = null;
     let syncTimer = null;
@@ -728,6 +734,47 @@
       delete keyring[groupId];
       safeSet(KEYRING_KEY, JSON.stringify(keyring));
     }
+    function loadAdminGroupIds() {
+      try {
+        const arr = JSON.parse(safeGet(ADMIN_IDS_KEY) || '[]');
+        adminLoadedGroupIds = Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        adminLoadedGroupIds = [];
+      }
+    }
+    function saveAdminGroupIds() {
+      safeSet(ADMIN_IDS_KEY, JSON.stringify([...new Set(adminLoadedGroupIds)]));
+    }
+    function updateAdminExitButton() {
+      const btn = document.getElementById('btnAdminExit');
+      if (!btn) return;
+      btn.classList.toggle('hidden', adminLoadedGroupIds.length === 0);
+    }
+    function exitAdminMode() {
+      if (adminLoadedGroupIds.length === 0) return;
+      const removeSet = new Set(adminLoadedGroupIds);
+
+      removeSet.forEach(id => removeKeyringEntry(id));
+      appData.groups = appData.groups.filter(g => !removeSet.has(g.id));
+
+      if (!appData.groups.some(g => g.id === appData.activeGroupId)) {
+        appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
+      }
+
+      const active = getActiveGroup();
+      const entry = keyring[active.id];
+      sharedContext = entry ? { groupId: active.id, token: entry.token, pin: entry.pin || '', hasPin: Boolean(active.hasPin) } : null;
+
+      adminLoadedGroupIds = [];
+      saveAdminGroupIds();
+      updateAdminExitButton();
+      updateSharedModeUI();
+      closeModal('cloudModal');
+      renderAll();
+      setSyncStatus('idle', t('idleDetail'));
+      showToast('Admin-Modus verlassen');
+    }
+
     function getMe(groupId) {
       const g = appData.groups.find(x => x.id === groupId);
       const name = meByGroup[groupId] || '';
@@ -965,11 +1012,17 @@
           showToast('Falsches Admin-Passwort oder fehlendes Backend-Update');
           return;
         }
+        const newlyAdded = [];
         data.groups.forEach(g => {
           if (!Array.isArray(g.history)) g.history = [];
+          const existedInKeyring = Boolean(keyring[g.id]);
           upsertGroupIntoList(g);
           if (g.shareToken) saveKeyringEntry(g.id, { token: g.shareToken, name: g.name });
+          if (!existedInKeyring && g.id) newlyAdded.push(g.id);
         });
+        adminLoadedGroupIds = [...new Set([...adminLoadedGroupIds, ...newlyAdded])];
+        saveAdminGroupIds();
+        updateAdminExitButton();
         if (!appData.activeGroupId && data.groups[0]) appData.activeGroupId = data.groups[0].id;
         renderAll(); closeModal('cloudModal');
         setSyncStatus('synced', `Admin: ${data.groups.length} Gruppen geladen`);
@@ -1396,6 +1449,7 @@
     function openCloudModal() {
       document.getElementById('cloudUrlInput').value = cloudConfig.url;
       document.getElementById('cloudAutoSyncCheckbox').checked = cloudConfig.autoSync;
+      updateAdminExitButton();
       document.getElementById('cloudModal').classList.remove('hidden'); safeCreateIcons();
     }
 
@@ -1448,6 +1502,9 @@
             await pushActiveGroupToCloud();
           }
           removeKeyringEntry(g.id);
+          adminLoadedGroupIds = adminLoadedGroupIds.filter(id => id !== g.id);
+          saveAdminGroupIds();
+          updateAdminExitButton();
           appData.groups = appData.groups.filter(x => x.id !== g.id);
           appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
           const next = getActiveGroup(); const nextEntry = keyring[next.id];
@@ -1502,6 +1559,9 @@
 
       document.getElementById('btnDeleteGroup').addEventListener('click', () => openConfirm(t('confirmDeleteGroup'), async () => {
         const g = getActiveGroup(); await deleteGroupInCloud(g); removeKeyringEntry(g.id); setMe(g.id, '');
+        adminLoadedGroupIds = adminLoadedGroupIds.filter(id => id !== g.id);
+        saveAdminGroupIds();
+        updateAdminExitButton();
         appData.groups = appData.groups.filter(x => x.id !== g.id);
         appData.activeGroupId = appData.groups[0] ? appData.groups[0].id : '';
         const next = getActiveGroup(); const nextEntry = keyring[next.id];
@@ -1566,7 +1626,9 @@
       });
 
       document.getElementById('btnClearAll').addEventListener('click', () => openConfirm(t('confirmClearAll'), async () => {
-        keyring = {}; safeSet(KEYRING_KEY, '{}'); meByGroup = {}; safeSet(ME_KEY, '{}'); sharedContext = null;
+        keyring = {}; safeSet(KEYRING_KEY, '{}'); meByGroup = {}; safeSet(ME_KEY, '{}');
+        adminLoadedGroupIds = []; saveAdminGroupIds(); updateAdminExitButton();
+        sharedContext = null;
         const id = 'grp_' + Date.now();
         appData = { activeGroupId: id, groups: [{ id, name: currentLang === 'en' ? 'Trip' : 'Urlaub', members: [], expenses: [], history: [], shareToken: generateToken() }] };
         updateSharedModeUI(); renderAll();
@@ -1583,6 +1645,7 @@
         const key = document.getElementById('adminKeyInput').value.trim();
         loadAllGroupsAsAdmin(key);
       });
+      document.getElementById('btnAdminExit').addEventListener('click', exitAdminMode);
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const a = document.createElement('a');
@@ -1613,6 +1676,8 @@
       if (savedCfg) { try { const p = JSON.parse(savedCfg); cloudConfig = { url: (p.url && p.url.trim()) ? p.url.trim() : DEFAULT_CLOUD_URL, autoSync: typeof p.autoSync === 'boolean' ? p.autoSync : true }; } catch (e) {} }
       keyring = loadJsonMap(KEYRING_KEY);
       meByGroup = loadJsonMap(ME_KEY);
+      loadAdminGroupIds();
+      updateAdminExitButton();
       const ringEntries = Object.entries(keyring);
       if (ringEntries.length > 0) {
         appData.groups = ringEntries.map(([id, entry]) => ({ id, name: entry.name || id, members: [], expenses: [], history: [], shareToken: entry.token || '' }));
