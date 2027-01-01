@@ -1,4 +1,4 @@
-const CACHE = 'splitly-v9';
+const CACHE = 'splitly-v10';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
