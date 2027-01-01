@@ -111,7 +111,7 @@
             <span id="historyBadge" class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] tabular-nums">0</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
           </button>
-          <div id="historyDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-h-96 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-3 space-y-2 z-50 fade-in">
+          <div id="historyDropdown" class="hidden fixed left-3 right-3 mt-2 sm:absolute sm:left-auto sm:right-0 sm:w-96 max-h-[65vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-3 space-y-2 z-50 fade-in">
             <div class="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-slate-800">
               <span class="text-xs font-semibold">Änderungshistorie</span>
               <span id="historyActorHint" class="text-[10px] text-slate-500 dark:text-slate-400"></span>
@@ -517,6 +517,20 @@
         </div>
       </div>
 
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Admin-Ansicht (alle Gruppen laden)
+        </label>
+        <div class="flex gap-2">
+          <input id="adminKeyInput" type="password" placeholder="Admin-Passwort eingeben"
+            class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button id="btnAdminLoadAll" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900 text-white whitespace-nowrap">
+            Alle laden
+          </button>
+        </div>
+      </div>
+
       <div class="border-t border-slate-200 dark:border-slate-800 pt-3 flex flex-wrap gap-2">
         <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
           <i data-lucide="file-down" class="w-3.5 h-3.5"></i> JSON Export
@@ -541,7 +555,7 @@
   </div>
 
   <script>
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzsGYyYUemw0jylrdhhTdKx8wicccM3c09KHLcxj7u9mPI4q9IDgtLlNp4XrucS-8g/exec';
+    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbwUDG6Q7aIAWR4I-a7c32EiqGK1q8R1ZB0RkQwtEKUOIbKgc1q6A1IpGNkYFR_lFo-o/exec';
     const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
     const KEYRING_KEY = 'splitly_keyring_v5';
     const ME_KEY = 'splitly_me_v5';
@@ -681,7 +695,7 @@
     let lastSyncDetail = '';
     let appData = { activeGroupId: 'grp_main', groups: [{ id: 'grp_main', name: 'Urlaub', members: [], expenses: [], history: [], shareToken: '' }] };
     let keyring = {};
-    let meByGroup = {}; // { [groupId]: memberName }
+    let meByGroup = {};
     let cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true };
     let sharedContext = null;
     let syncTimer = null;
@@ -936,6 +950,32 @@
         });
       } catch (e) {}
     }
+    async function loadAllGroupsAsAdmin(adminKey) {
+      if (!cloudConfig.url || !adminKey) return;
+      setSyncStatus('syncing', 'Lade alle Gruppen (Admin)…');
+      try {
+        const u = new URL(cloudConfig.url);
+        u.searchParams.set('action', 'listAllGroups');
+        u.searchParams.set('adminKey', adminKey);
+        u.searchParams.set('t', String(Date.now()));
+        const res = await fetch(u.toString(), { method: 'GET', cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.groups)) {
+          setSyncStatus('error', 'Admin-Login fehlgeschlagen');
+          showToast('Falsches Admin-Passwort oder fehlendes Backend-Update');
+          return;
+        }
+        data.groups.forEach(g => {
+          if (!Array.isArray(g.history)) g.history = [];
+          upsertGroupIntoList(g);
+          if (g.shareToken) saveKeyringEntry(g.id, { token: g.shareToken, name: g.name });
+        });
+        if (!appData.activeGroupId && data.groups[0]) appData.activeGroupId = data.groups[0].id;
+        renderAll(); closeModal('cloudModal');
+        setSyncStatus('synced', `Admin: ${data.groups.length} Gruppen geladen`);
+        showToast(`${data.groups.length} Gruppen geladen`);
+      } catch (e) { setSyncStatus('error', 'Admin-Abruf fehlgeschlagen'); }
+    }
 
     function applyLanguage() {
       document.documentElement.lang = currentLang;
@@ -1039,6 +1079,33 @@
         row.innerHTML = `<div class="text-slate-700 dark:text-slate-200">${actorPrefix}${escapeHtml(h.message)}</div><div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(dt)}</div>`;
         list.appendChild(row);
       });
+    }
+
+    function renameMember(group, oldName, rawNewName) {
+      const newName = String(rawNewName || '').trim();
+      if (!newName || newName === oldName) return;
+      if ((group.members || []).includes(newName)) {
+        showToast(`„${newName}“ existiert bereits`);
+        return;
+      }
+      group.members = group.members.map(m => (m === oldName ? newName : m));
+      (group.expenses || []).forEach(exp => {
+        if (exp.paidBy === oldName) exp.paidBy = newName;
+        if (exp.paidByShares && Object.prototype.hasOwnProperty.call(exp.paidByShares, oldName)) {
+          exp.paidByShares[newName] = exp.paidByShares[oldName];
+          delete exp.paidByShares[oldName];
+        }
+        if (Array.isArray(exp.splitBetween)) exp.splitBetween = exp.splitBetween.map(m => (m === oldName ? newName : m));
+        if (exp.splitValues && Object.prototype.hasOwnProperty.call(exp.splitValues, oldName)) {
+          exp.splitValues[newName] = exp.splitValues[oldName];
+          delete exp.splitValues[oldName];
+        }
+      });
+      if (getMe(group.id) === oldName) setMe(group.id, newName);
+      recordHistory(group, `Name geändert: ${oldName} → ${newName}`);
+      scheduleCloudPush();
+      renderAll();
+      showToast(`${oldName} → ${newName}`);
     }
 
     function renderMemberChart(group) {
@@ -1151,7 +1218,11 @@
         const isMe = m === me;
         const chip = document.createElement('span');
         chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${isMe ? 'bg-brand-50 dark:bg-brand-950/70 border-brand-400 text-brand-800 dark:text-brand-200' : 'bg-slate-100 dark:bg-slate-800 border-transparent'}`;
-        chip.innerHTML = `${escapeHtml(m)}${isMe ? ' <span class="text-[10px] font-bold">(Ich)</span>' : ''} <button data-del-member="${escapeHtml(m)}" type="button" class="hover:text-rose-500">&times;</button>`;
+        chip.innerHTML = `
+          <span>${escapeHtml(m)}${isMe ? ' <span class="text-[10px] font-bold">(Ich)</span>' : ''}</span>
+          <button data-edit-member="${escapeHtml(m)}" type="button" title="Name ändern" class="hover:text-brand-600 dark:hover:text-brand-400 ml-0.5"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+          <button data-del-member="${escapeHtml(m)}" type="button" title="Entfernen" class="hover:text-rose-500 text-sm leading-none">&times;</button>
+        `;
         mList.appendChild(chip);
       });
 
@@ -1194,6 +1265,11 @@
         recordHistory(group, `Ausgabe gelöscht: ${exp ? exp.title : ''}`);
         scheduleCloudPush(); renderAll();
       })));
+      mList.querySelectorAll('[data-edit-member]').forEach(btn => btn.addEventListener('click', () => {
+        const oldName = btn.getAttribute('data-edit-member');
+        const nextName = window.prompt(`Neuer Name für „${oldName}“:`, oldName);
+        if (nextName !== null) renameMember(group, oldName, nextName);
+      }));
       mList.querySelectorAll('[data-del-member]').forEach(btn => btn.addEventListener('click', () => {
         const m = btn.getAttribute('data-del-member');
         group.members = group.members.filter(x => x !== m);
@@ -1503,6 +1579,10 @@
       document.getElementById('btnCloudResetDefault').addEventListener('click', () => { cloudConfig = { url: DEFAULT_CLOUD_URL, autoSync: true }; safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig)); openCloudModal(); });
       document.getElementById('btnCloudPull').addEventListener('click', () => pullFromCloud(false));
       document.getElementById('btnCloudPush').addEventListener('click', () => pushActiveGroupToCloud());
+      document.getElementById('btnAdminLoadAll').addEventListener('click', () => {
+        const key = document.getElementById('adminKeyInput').value.trim();
+        loadAllGroupsAsAdmin(key);
+      });
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const a = document.createElement('a');
