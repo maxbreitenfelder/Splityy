@@ -559,7 +559,7 @@
   </div>
 
   <script>
-    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxhh6MNNEz3kdF4b9zEzvSfOcocVgERrplwodisRQWK9Sh6aTsEwHWYQPk95y7ct7mR/exec';
+    const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzLGbcgdw5Zfcqa0ijhZ5FKMztmU9rYps1rWTaG5K2JiAbD9UEdD8YY92GtIAyodI7d/exec';
     const CLOUD_CFG_KEY = 'splitly_cloud_cfg_v5';
     const KEYRING_KEY = 'splitly_keyring_v5';
     const ME_KEY = 'splitly_me_v5';
@@ -998,18 +998,35 @@
       } catch (e) {}
     }
     async function loadAllGroupsAsAdmin(adminKey) {
-      if (!cloudConfig.url || !adminKey) return;
+      const urlInput = document.getElementById('cloudUrlInput');
+      const targetUrl = (urlInput && urlInput.value.trim()) ? urlInput.value.trim() : cloudConfig.url;
+      if (targetUrl) {
+        cloudConfig.url = targetUrl;
+        safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+      }
+      if (!targetUrl || !adminKey) {
+        showToast('URL oder Admin-Passwort fehlt');
+        return;
+      }
       setSyncStatus('syncing', 'Lade alle Gruppen (Admin)…');
       try {
-        const u = new URL(cloudConfig.url);
+        const u = new URL(targetUrl);
         u.searchParams.set('action', 'listAllGroups');
         u.searchParams.set('adminKey', adminKey);
         u.searchParams.set('t', String(Date.now()));
-        const res = await fetch(u.toString(), { method: 'GET', cache: 'no-store' });
-        const data = await res.json();
+        const res = await fetch(u.toString(), { method: 'GET', cache: 'no-store', redirect: 'follow' });
+        const rawText = await res.text();
+        let data = null;
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          setSyncStatus('error', 'Ungültige Antwort vom Script');
+          showToast('Kein JSON erhalten (evtl. alter Cache/Login-Seite)');
+          return;
+        }
         if (!data || !data.ok || !Array.isArray(data.groups)) {
           setSyncStatus('error', 'Admin-Login fehlgeschlagen');
-          showToast('Falsches Admin-Passwort oder fehlendes Backend-Update');
+          showToast('Fehler: ' + ((data && data.error) || 'ADMIN_UNAUTHORIZED'));
           return;
         }
         const newlyAdded = [];
@@ -1024,10 +1041,14 @@
         saveAdminGroupIds();
         updateAdminExitButton();
         if (!appData.activeGroupId && data.groups[0]) appData.activeGroupId = data.groups[0].id;
-        renderAll(); closeModal('cloudModal');
+        renderAll();
+        closeModal('cloudModal');
         setSyncStatus('synced', `Admin: ${data.groups.length} Gruppen geladen`);
         showToast(`${data.groups.length} Gruppen geladen`);
-      } catch (e) { setSyncStatus('error', 'Admin-Abruf fehlgeschlagen'); }
+      } catch (e) {
+        setSyncStatus('error', 'Netzwerkfehler beim Admin-Login');
+        showToast('Fetch-Fehler: ' + (e && e.message ? e.message : 'unbekannt'));
+      }
     }
 
     function applyLanguage() {
@@ -1642,6 +1663,11 @@
       document.getElementById('btnCloudPull').addEventListener('click', () => pullFromCloud(false));
       document.getElementById('btnCloudPush').addEventListener('click', () => pushActiveGroupToCloud());
       document.getElementById('btnAdminLoadAll').addEventListener('click', () => {
+        const urlInput = document.getElementById('cloudUrlInput');
+        if (urlInput && urlInput.value.trim()) {
+          cloudConfig.url = urlInput.value.trim();
+          safeSet(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+        }
         const key = document.getElementById('adminKeyInput').value.trim();
         loadAllGroupsAsAdmin(key);
       });
